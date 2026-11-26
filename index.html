@@ -375,7 +375,6 @@ const ICONS = {
   leaf: '<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19 14 10"/>',
   book: '<path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-4a3 3 0 0 0-3 3"/><path d="M20 4v14h-6"/>',
   tools: '<path d="M14.7 6.3a4 4 0 0 0-5 5L3 18l3 3 6.7-6.7a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z"/>',
-  mushroom: '<path d="M3 11a9 7 0 0 1 18 0z"/><path d="M9 11v6a3 3 0 0 0 6 0v-6"/>',
   mountain: '<path d="m2 20 7-12 4 6 3-4 6 10z"/><path d="m7.5 10.5 1.5 1 1.5-1"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m12 5 2.5 7H9.5z" fill="currentColor"/><path d="m12 19-2.5-7h5z"/>',
   play: '<path d="M7 4v16l13-8z" fill="currentColor"/>',
@@ -1162,481 +1161,6 @@ const refUrls = {
   }
 };
 
-/* ---- 15-fungi.js ---- */
-/* ===== Guia de cogumelos (conteúdo curado, Portugal e Europa ocidental) =====
-   Regras: nada aqui autoriza consumo; comestibilidade indicada é a da literatura micológica,
-   sempre condicionada a identificação presencial por especialista. */
-const FONTES = [
-  'Courtecuisse, R. & Duhem, B. Guide des champignons de France et d\'Europe. Delachaux et Niestlé.',
-  'Eyssartier, G. & Roux, P. (2017). Le guide des champignons France et Europe, 4.ª ed. Belin.',
-  'Bresinsky, A. & Besl, H. (1990). A Colour Atlas of Poisonous Fungi. Wolfe Publishing.',
-  'White, J., Weinstein, S.A., De Haro, L. et al. (2019). Mushroom poisoning: a proposed new clinical classification. Toxicon 157: 53-65.',
-  'Diaz, J.H. (2005). Syndromic diagnosis and management of confirmed mushroom poisonings. Critical Care Medicine 33(2): 427-436.',
-  'Bedry, R. et al. (2001). Wild-mushroom intoxication as a cause of rhabdomyolysis. New England Journal of Medicine 345: 798-802.',
-  'Species Fungorum / Index Fungorum (nomenclatura atual).',
-];
-const ED = {
-  mortal: ['Mortal', 'd5'], toxico: ['Tóxico', 'd4'], suspeito: ['Tóxico ligeiro / suspeito', 'd3'],
-  'nao-comestivel': ['Não comestível', 'd1'], comestivel: ['Comestível segundo a literatura', 'd0'],
-};
-const SINDROMES = {
-  faloidiana: 'Síndrome faloidiana (amatoxinas): latência longa de 6 a 24 h, depois vómitos e diarreia intensos, falsa melhoria e lesão hepática e renal grave a partir do 2.º ao 4.º dia. Emergência médica mesmo sem sintomas.',
-  orelaniana: 'Síndrome orelaniana (orelanina): latência muito longa, de 2 a 20 dias. Sede intensa, dor lombar, falência renal que pode ser irreversível.',
-  panterinica: 'Síndrome panterínica (ácido iboténico, muscimol): 30 min a 3 h. Confusão, agitação, alucinações, sonolência profunda, por vezes convulsões.',
-  muscarinica: 'Síndrome muscarínica (muscarina): 15 min a 2 h. Suores intensos, salivação, lágrimas, pupilas contraídas, ritmo cardíaco lento, dificuldade respiratória.',
-  gastro: 'Síndrome gastrointestinal: 30 min a 4 h. Náuseas, vómitos, diarreia e dores abdominais, por vezes com desidratação grave.',
-  paxilica: 'Síndrome paxílica: hemólise imunitária (destruição dos glóbulos vermelhos) após consumos repetidos. Pode ser mortal.',
-  rabdomiolise: 'Rabdomiólise: 24 a 72 h após refeições repetidas. Fraqueza e dores musculares, urina escura, possível lesão cardíaca e renal.',
-  coprinica: 'Síndrome coprínica: reação com álcool ingerido até cerca de 72 h antes ou depois. Rubor, palpitações, náuseas, queda de tensão.',
-  gyromitra: 'Síndrome giromitriana: 6 a 12 h. Vómitos, lesão neurológica (convulsões) e hepática.',
-};
-const FUNGI = [
-  { id: 'amanita-phalloides', nc: 'Amanita-faloide', alt: ['Chapéu-da-morte'], sci: 'Amanita phalloides', fam: 'Amanitaceae', ed: 'mortal', danger: 5, him: 'laminas',
-    chapeu: '5 a 15 cm, verde-oliváceo a amarelado, por vezes quase branco, com fibrilhas radiais escuras. Liso, normalmente sem verrugas.',
-    pe: 'Branco, com ligeiro zebrado esverdeado. Anel membranoso branco e pendente. Base em bolbo envolvida por volva membranosa branca em forma de saco.',
-    himen: 'Lâminas brancas, livres e apertadas, sempre brancas mesmo em adulto.', carne: 'Branca. Cheiro fraco quando jovem, adocicado e desagradável em velho.',
-    textura: 'Chapéu liso, ligeiramente viscoso com humidade.', esporada: 'branca', cores: ['verde', 'amarelo', 'branco'],
-    habitat: 'Micorrízico de folhosas: carvalhos, castanheiros, sobreiros, azinheiras. Raramente com pinheiros.', habitats: ['folhosas', 'carvalhal', 'castanheiro', 'montado'],
-    meses: [8, 9, 10, 11, 12], epoca: 'Fim do verão a início do inverno, sobretudo outubro e novembro.', floresta: 'Carvalhais, soutos, montados.',
-    distrib: 'Toda a Europa. Comum em Portugal continental.',
-    ident: ['Volva em saco na base (escavar sempre o pé inteiro)', 'Anel membranoso', 'Lâminas sempre brancas', 'Chapéu esverdeado com fibrilhas radiais'],
-    sem: ['amanita-verna', 'amanita-citrina', 'tricholoma-equestre', 'agaricus-campestris', 'amanita-caesarea'],
-    confusoes: 'Russulas verdes (sem anel nem volva, carne quebradiça como giz), míscaros (Tricholoma, sem anel nem volva), cogumelos-dos-prados jovens (lâminas rosadas). O ovo fechado pode confundir-se com o ovo da amanita-dos-césares.',
-    toxinas: 'Amatoxinas (α-amanitina) e falotoxinas. Resistentes à cozedura, congelação e secagem.', sind: 'faloidiana',
-    nota: 'Responsável pela maioria das mortes por cogumelos na Europa. Um único exemplar pode ser mortal para um adulto.', fontes: [0, 1, 2, 3, 4],
-    tr: { anel: 'sim', volva: 'sim', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'medio', cheiro: 'outro' } },
-  { id: 'amanita-verna', nc: 'Amanita-primaveril', alt: ['Anjo-da-morte'], sci: 'Amanita verna', fam: 'Amanitaceae', ed: 'mortal', danger: 5, him: 'laminas',
-    chapeu: '4 a 10 cm, inteiramente branco, liso, por vezes com tom creme ao centro.', pe: 'Branco, liso, com anel membranoso e volva em saco na base.',
-    himen: 'Lâminas brancas, livres.', carne: 'Branca, sem cheiro marcado.', textura: 'Liso, sedoso.', esporada: 'branca', cores: ['branco', 'creme'],
-    habitat: 'Folhosas, sobretudo carvalhos e sobreiros, em zonas de clima mediterrânico.', habitats: ['folhosas', 'carvalhal', 'montado'],
-    meses: [3, 4, 5, 6], epoca: 'Primavera.', floresta: 'Carvalhais e montados.', distrib: 'Sul da Europa, incluindo Portugal.',
-    ident: ['Totalmente branca', 'Volva em saco', 'Anel', 'Aparece na primavera'],
-    sem: ['calocybe-gambosa', 'agaricus-campestris', 'amanita-virosa'],
-    confusoes: 'Cogumelo-de-São-Jorge (primavera, sem anel nem volva), cogumelos-dos-prados (lâminas rosa a castanhas), lepiotas brancas.',
-    toxinas: 'Amatoxinas.', sind: 'faloidiana', nota: 'Tão perigosa como a amanita-faloide. Nunca colher cogumelos brancos com lâminas brancas para consumo.', fontes: [0, 1, 3, 4],
-    tr: { anel: 'sim', volva: 'sim', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'medio', cheiro: 'nenhum' } },
-  { id: 'amanita-virosa', nc: 'Amanita-virosa', alt: ['Anjo-destruidor'], sci: 'Amanita virosa', fam: 'Amanitaceae', ed: 'mortal', danger: 5, him: 'laminas',
-    chapeu: '5 a 10 cm, branco puro, cónico a campanulado, muitas vezes assimétrico.', pe: 'Branco, coberto de flocos, anel frágil e irregular, volva em saco.',
-    himen: 'Lâminas brancas, livres.', carne: 'Branca, cheiro ligeiramente desagradável. Amarelece com potassa (KOH).', textura: 'Chapéu sedoso, pé flocoso.',
-    esporada: 'branca', cores: ['branco'], habitat: 'Bosques de folhosas e coníferas em solos ácidos e húmidos.', habitats: ['folhosas', 'pinhal', 'carvalhal'],
-    meses: [8, 9, 10, 11], epoca: 'Verão tardio e outono.', floresta: 'Bosques húmidos de solos ácidos.', distrib: 'Europa. Em Portugal mais no norte e centro.',
-    ident: ['Branca', 'Pé flocoso', 'Chapéu cónico assimétrico', 'Volva em saco'],
-    sem: ['amanita-verna', 'agaricus-campestris', 'coprinus-comatus'], confusoes: 'Cogumelos-dos-prados e outros cogumelos brancos.',
-    toxinas: 'Amatoxinas.', sind: 'faloidiana', nota: '', fontes: [0, 1, 3],
-    tr: { anel: 'sim', volva: 'sim', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'medio', cheiro: 'outro' } },
-  { id: 'lepiota-brunneoincarnata', nc: 'Lepiota castanho-rosada', alt: [], sci: 'Lepiota brunneoincarnata', fam: 'Agaricaceae', ed: 'mortal', danger: 5, him: 'laminas',
-    chapeu: '2 a 5 cm, coberto de escamas castanho-vináceas em círculos concêntricos sobre fundo esbranquiçado.', pe: 'Curto, com zona anelar pouco marcada e faixas de escamas vináceas por baixo. Sem volva.',
-    himen: 'Lâminas brancas a creme, livres.', carne: 'Esbranquiçada, cheiro frutado fraco.', textura: 'Escamosa.', esporada: 'branca', cores: ['castanho', 'rosa', 'branco'],
-    habitat: 'Jardins, parques, relvados, orlas de bosque e bermas, muitas vezes junto a pessoas.', habitats: ['prado', 'jardim', 'folhosas'],
-    meses: [3, 4, 5, 10, 11, 12], epoca: 'Outono e primavera.', floresta: 'Orlas e espaços abertos.', distrib: 'Sul e centro da Europa. Frequente na Península Ibérica.',
-    ident: ['Pequena (menos de 6 cm)', 'Escamas vináceas concêntricas', 'Faixas de escamas no pé', 'Esporada branca'],
-    sem: ['macrolepiota-procera', 'agaricus-campestris'], confusoes: 'Frades (Macrolepiota) jovens ou pequenos. Regra prática da literatura: nunca colher lepiotas com chapéu inferior a 10 cm.',
-    toxinas: 'Amatoxinas.', sind: 'faloidiana', nota: 'Várias lepiotas pequenas contêm amatoxinas.', fontes: [1, 3, 4],
-    tr: { anel: 'var', volva: 'nao', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'pequeno', cheiro: 'outro' } },
-  { id: 'galerina-marginata', nc: 'Galerina-marginada', alt: [], sci: 'Galerina marginata', fam: 'Hymenogastraceae', ed: 'mortal', danger: 5, him: 'laminas',
-    chapeu: '1 a 5 cm, castanho-mel, higrófano (clareia ao secar), estriado na margem quando húmido.', pe: 'Castanho, com anel membranoso fino. Abaixo do anel fibrilhoso, sem escamas.',
-    himen: 'Lâminas castanho-ocráceas a ferrugem.', carne: 'Fina, castanha, cheiro a farinha.', textura: 'Liso.', esporada: 'castanha', cores: ['castanho', 'laranja'],
-    habitat: 'Sobre madeira morta, sobretudo de coníferas, em tufos ou isolada.', habitats: ['madeira', 'pinhal'],
-    meses: [1, 2, 3, 9, 10, 11, 12], epoca: 'Outono a primavera, por vezes todo o ano.', floresta: 'Pinhais e bosques com madeira em decomposição.', distrib: 'Hemisfério norte, incluindo Portugal.',
-    ident: ['Pequena, em madeira', 'Anel fino', 'Esporada castanho-ferrugem', 'Pé fibrilhoso sem escamas'],
-    sem: ['armillaria-mellea', 'hypholoma-fasciculare'], confusoes: 'Kuehneromyces mutabilis (pé escamoso), armilárias (esporada branca), psilocibes.',
-    toxinas: 'Amatoxinas.', sind: 'faloidiana', nota: '', fontes: [0, 1, 3],
-    tr: { anel: 'sim', volva: 'nao', sub: 'madeira', esp: 'castanha', latex: 'nao', tam: 'pequeno', cheiro: 'farinha' } },
-  { id: 'cortinarius-orellanus', nc: 'Cortinário-alaranjado', alt: [], sci: 'Cortinarius orellanus', fam: 'Cortinariaceae', ed: 'mortal', danger: 5, him: 'laminas',
-    chapeu: '3 a 8 cm, laranja-acastanhado a fulvo, seco e finamente fibrilhoso.', pe: 'Amarelado a alaranjado, fibrilhoso, sem anel (cortina fugaz).',
-    himen: 'Lâminas espaçadas, grossas, laranja a castanho-ferrugem.', carne: 'Amarelada, cheiro a rabanete.', textura: 'Seco, fibrilhoso.', esporada: 'castanha', cores: ['laranja', 'castanho'],
-    habitat: 'Folhosas (carvalhos, castanheiros) em solos ácidos.', habitats: ['folhosas', 'carvalhal', 'castanheiro'],
-    meses: [8, 9, 10, 11], epoca: 'Verão tardio e outono.', floresta: 'Carvalhais e soutos.', distrib: 'Europa, sobretudo mais quente.',
-    ident: ['Cor laranja-fulvo', 'Lâminas espaçadas cor de ferrugem', 'Esporada castanho-ferrugem', 'Sem anel'],
-    sem: ['cantharellus-cibarius', 'omphalotus-olearius'], confusoes: 'Cantarelos (não têm lâminas verdadeiras mas pregas) e outros cogumelos alaranjados.',
-    toxinas: 'Orelanina.', sind: 'orelaniana', nota: 'Os sintomas podem surgir semanas depois, quando já não se associa ao cogumelo.', fontes: [0, 2, 3, 4],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'castanha', latex: 'nao', tam: 'medio', cheiro: 'outro' } },
-  { id: 'amanita-pantherina', nc: 'Amanita-pantera', alt: [], sci: 'Amanita pantherina', fam: 'Amanitaceae', ed: 'toxico', danger: 4, him: 'laminas',
-    chapeu: '5 a 12 cm, castanho a castanho-oliváceo, com pequenas verrugas brancas regulares e margem estriada.', pe: 'Branco, anel liso (não estriado), base em bolbo com volva aderente formando um rebordo e anéis em espiral.',
-    himen: 'Lâminas brancas, livres.', carne: 'Branca, não muda de cor.', textura: 'Verrugoso.', esporada: 'branca', cores: ['castanho', 'cinzento'],
-    habitat: 'Folhosas e coníferas.', habitats: ['folhosas', 'pinhal', 'carvalhal', 'montado'], meses: [5, 6, 7, 8, 9, 10, 11], epoca: 'Fim da primavera ao outono.',
-    floresta: 'Variada.', distrib: 'Europa, comum em Portugal.', ident: ['Verrugas brancas sobre castanho', 'Margem estriada', 'Anel liso', 'Volva com rebordo'],
-    sem: ['amanita-rubescens', 'macrolepiota-procera'], confusoes: 'Amanita-avermelhada (carne avermelha, anel estriado) e frades jovens.',
-    toxinas: 'Ácido iboténico, muscimol.', sind: 'panterinica', nota: 'Intoxicações graves documentadas.', fontes: [0, 1, 2, 3],
-    tr: { anel: 'sim', volva: 'sim', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'medio', cheiro: 'nenhum' } },
-  { id: 'amanita-muscaria', nc: 'Amanita-mata-moscas', alt: ['Mata-moscas'], sci: 'Amanita muscaria', fam: 'Amanitaceae', ed: 'toxico', danger: 3, him: 'laminas',
-    chapeu: '8 a 20 cm, vermelho a laranja-avermelhado com verrugas brancas (que a chuva pode lavar).', pe: 'Branco, anel branco, base bolbosa com restos de volva em anéis de verrugas.',
-    himen: 'Lâminas brancas.', carne: 'Branca, amarelada sob a cutícula.', textura: 'Verrugoso, viscoso com humidade.', esporada: 'branca', cores: ['vermelho', 'laranja'],
-    habitat: 'Bétulas, pinheiros, castanheiros, em solos ácidos.', habitats: ['pinhal', 'castanheiro', 'folhosas'], meses: [9, 10, 11, 12], epoca: 'Outono.',
-    floresta: 'Pinhais e bidoais.', distrib: 'Hemisfério norte. Comum no norte e centro de Portugal.', ident: ['Chapéu vermelho com verrugas brancas', 'Lâminas e pé brancos', 'Anel'],
-    sem: ['amanita-caesarea'], confusoes: 'Amanita-dos-césares (lâminas e pé amarelos, volva em saco branca).',
-    toxinas: 'Ácido iboténico, muscimol.', sind: 'panterinica', nota: '', fontes: [0, 1, 2, 3],
-    tr: { anel: 'sim', volva: 'sim', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'grande', cheiro: 'nenhum' } },
-  { id: 'inosperma-erubescens', nc: 'Inocibe-avermelhante', alt: [], sci: 'Inosperma erubescens (= Inocybe erubescens)', fam: 'Inocybaceae', ed: 'toxico', danger: 4, him: 'laminas',
-    chapeu: '3 a 8 cm, cónico, fibrilhoso e fendido na margem, branco-creme a ocre, mancha-se de vermelho ao toque e com a idade.', pe: 'Branco, fibroso, avermelhando. Sem anel.',
-    himen: 'Lâminas esbranquiçadas a castanho-oliváceas, com manchas avermelhadas.', carne: 'Branca, cheiro frutado.', textura: 'Fibrilhoso radialmente.', esporada: 'castanha', cores: ['branco', 'creme', 'rosa'],
-    habitat: 'Folhosas em solos calcários, parques e orlas.', habitats: ['folhosas', 'jardim'], meses: [5, 6, 7], epoca: 'Fim da primavera e início do verão.',
-    floresta: 'Bosques de folhosas.', distrib: 'Europa.', ident: ['Chapéu cónico fibrilhoso fendido', 'Avermelha com o tempo', 'Esporada castanha'],
-    sem: ['calocybe-gambosa'], confusoes: 'Cogumelo-de-São-Jorge, que aparece na mesma época.',
-    toxinas: 'Muscarina em concentração muito elevada.', sind: 'muscarinica', nota: 'Mortes documentadas.', fontes: [1, 2, 3],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'castanha', latex: 'nao', tam: 'medio', cheiro: 'outro' } },
-  { id: 'clitocybe-rivulosa', nc: 'Clitocibe-dos-prados', alt: [], sci: 'Clitocybe rivulosa (= C. dealbata)', fam: 'Clitocybaceae', ed: 'toxico', danger: 4, him: 'laminas',
-    chapeu: '2 a 5 cm, esbranquiçado a bege-rosado, coberto por uma película branca como geada, plano a deprimido.', pe: 'Curto, esbranquiçado, sem anel.',
-    himen: 'Lâminas decorrentes, apertadas, esbranquiçadas.', carne: 'Fina, branca.', textura: 'Pruinosa.', esporada: 'branca', cores: ['branco', 'creme'],
-    habitat: 'Prados, relvados, pastagens, muitas vezes em círculos.', habitats: ['prado', 'jardim'], meses: [8, 9, 10, 11], epoca: 'Fim do verão e outono.',
-    floresta: 'Espaços abertos.', distrib: 'Europa.', ident: ['Pequeno, branco pruinoso', 'Lâminas decorrentes', 'Em prados'],
-    sem: ['agaricus-campestris'], confusoes: 'Cogumelos de prado pequenos e Marasmius oreades (cresce misturado no mesmo prado).',
-    toxinas: 'Muscarina.', sind: 'muscarinica', nota: '', fontes: [1, 2, 3, 4],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'pequeno', cheiro: 'farinha' } },
-  { id: 'paxillus-involutus', nc: 'Paxilo-enrolado', alt: [], sci: 'Paxillus involutus', fam: 'Paxillaceae', ed: 'toxico', danger: 4, him: 'laminas',
-    chapeu: '5 a 15 cm, castanho-oliváceo, deprimido ao centro, com margem fortemente enrolada e felpuda.', pe: 'Curto, castanho, sem anel.',
-    himen: 'Lâminas decorrentes, amarelo-acastanhadas, que escurecem ao toque e se separam facilmente da carne.', carne: 'Amarelada, escurece ao corte.', textura: 'Feltrado, viscoso com chuva.', esporada: 'castanha', cores: ['castanho'],
-    habitat: 'Bétulas, pinheiros, carvalhos, solos ácidos.', habitats: ['pinhal', 'folhosas', 'carvalhal'], meses: [7, 8, 9, 10, 11], epoca: 'Verão e outono.',
-    floresta: 'Variada.', distrib: 'Europa.', ident: ['Margem enrolada', 'Lâminas que escurecem ao toque', 'Esporada castanha'],
-    sem: ['lactarius-deliciosus'], confusoes: 'Foi consumido tradicionalmente em alguns países, o que causou mortes.',
-    toxinas: 'Antigénio que provoca hemólise imunitária; também irritante gastrointestinal.', sind: 'paxilica', nota: 'Pode tolerar-se várias vezes e matar numa refeição seguinte.', fontes: [2, 3, 4],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'castanha', latex: 'nao', tam: 'medio', cheiro: 'nenhum' } },
-  { id: 'tricholoma-equestre', nc: 'Míscaro-amarelo', alt: ['Tortulho-amarelo'], sci: 'Tricholoma equestre', fam: 'Tricholomataceae', ed: 'toxico', danger: 4, him: 'laminas',
-    chapeu: '5 a 12 cm, amarelo-esverdeado com centro acastanhado, viscoso, muitas vezes com areia agarrada.', pe: 'Amarelo, robusto, sem anel nem volva.',
-    himen: 'Lâminas amarelo-enxofre, chanfradas.', carne: 'Branca a amarelada, cheiro a farinha.', textura: 'Viscoso.', esporada: 'branca', cores: ['amarelo', 'verde'],
-    habitat: 'Pinhais em solos arenosos, sobretudo no litoral.', habitats: ['pinhal'], meses: [10, 11, 12], epoca: 'Outono e início do inverno.',
-    floresta: 'Pinhal-bravo e pinhal-manso costeiros.', distrib: 'Europa. Muito apanhado em Portugal.', ident: ['Lâminas amarelas', 'Chapéu amarelo viscoso com areia', 'Sem anel nem volva', 'Em pinhal arenoso'],
-    sem: ['amanita-phalloides', 'tricholoma-sulphureum'], confusoes: 'Amanita-faloide (lâminas brancas, anel e volva!) e Tricholoma sulphureum (cheiro a gás).',
-    toxinas: 'Toxina miotóxica ainda não totalmente identificada.', sind: 'rabdomiolise', nota: 'Consumido tradicionalmente em Portugal, mas associado a casos graves e mortais de rabdomiólise após refeições repetidas (França, Polónia). A literatura recente desaconselha o consumo.', fontes: [1, 3, 5],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'medio', cheiro: 'farinha' } },
-  { id: 'entoloma-sinuatum', nc: 'Entoloma-lívido', alt: [], sci: 'Entoloma sinuatum', fam: 'Entolomataceae', ed: 'toxico', danger: 4, him: 'laminas',
-    chapeu: '7 a 20 cm, cinzento-esbranquiçado a creme, carnudo, margem ondulada.', pe: 'Branco, robusto, sem anel.',
-    himen: 'Lâminas amarelas quando jovens, depois rosa-salmão.', carne: 'Branca, cheiro a farinha.', textura: 'Sedoso.', esporada: 'rosa', cores: ['cinzento', 'creme', 'branco'],
-    habitat: 'Folhosas (carvalhos, faias) em solos calcários.', habitats: ['folhosas', 'carvalhal'], meses: [9, 10, 11], epoca: 'Outono.',
-    floresta: 'Carvalhais.', distrib: 'Europa.', ident: ['Grande, cinzento-claro', 'Lâminas amareladas que ficam rosa', 'Esporada rosa'],
-    sem: ['calocybe-gambosa', 'lepista-nuda'], confusoes: 'Cogumelo-de-São-Jorge e Clitopilus prunulus.',
-    toxinas: 'Irritantes gastrointestinais.', sind: 'gastro', nota: 'Intoxicações fortes, por vezes com dias de duração.', fontes: [0, 1, 2],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'rosa', latex: 'nao', tam: 'grande', cheiro: 'farinha' } },
-  { id: 'omphalotus-olearius', nc: 'Cogumelo-da-oliveira', alt: [], sci: 'Omphalotus olearius', fam: 'Omphalotaceae', ed: 'toxico', danger: 3, him: 'laminas',
-    chapeu: '5 a 14 cm, laranja vivo a laranja-avermelhado, deprimido ao centro.', pe: 'Alaranjado, muitas vezes excêntrico, unido em tufos.',
-    himen: 'Lâminas verdadeiras, apertadas e decorrentes, laranja. Podem emitir uma luz ténue no escuro.', carne: 'Alaranjada, fibrosa.', textura: 'Liso.', esporada: 'branca', cores: ['laranja', 'amarelo', 'vermelho'],
-    habitat: 'Em tufos na base de oliveiras, carvalhos e castanheiros, sobre raízes ou madeira.', habitats: ['oliveira', 'madeira', 'folhosas', 'montado'], meses: [9, 10, 11, 12], epoca: 'Outono.',
-    floresta: 'Olivais, montados.', distrib: 'Sul da Europa, frequente em Portugal.', ident: ['Tufos cor de laranja na base de árvores', 'Lâminas verdadeiras laranja', 'Cresce sobre madeira ou raízes'],
-    sem: ['cantharellus-cibarius'], confusoes: 'Cantarelo (cresce no solo, isolado, com pregas e não lâminas).',
-    toxinas: 'Iludinas.', sind: 'gastro', nota: '', fontes: [0, 1, 3],
-    tr: { anel: 'nao', volva: 'nao', sub: 'madeira', esp: 'branca', latex: 'nao', tam: 'medio', cheiro: 'nenhum' } },
-  { id: 'hypholoma-fasciculare', nc: 'Hifoloma-fasciculado', alt: ['Cabeça-de-enxofre'], sci: 'Hypholoma fasciculare', fam: 'Strophariaceae', ed: 'toxico', danger: 3, him: 'laminas',
-    chapeu: '2 a 7 cm, amarelo-enxofre com centro laranja-acastanhado.', pe: 'Amarelo, fino, com zona anelar escura de esporos.', himen: 'Lâminas amarelo-esverdeadas, depois oliva a negro-púrpura.',
-    carne: 'Amarela, sabor muito amargo.', textura: 'Liso.', esporada: 'preta', cores: ['amarelo', 'laranja', 'verde'], habitat: 'Em grandes tufos sobre cepos e madeira de folhosas e coníferas.',
-    habitats: ['madeira', 'folhosas', 'pinhal', 'eucaliptal'], meses: [1, 2, 3, 4, 9, 10, 11, 12], epoca: 'Quase todo o ano, sobretudo outono.', floresta: 'Qualquer bosque com cepos.',
-    distrib: 'Muito comum em toda a Europa.', ident: ['Tufos amarelos em madeira', 'Lâminas esverdeadas', 'Sabor amargo'],
-    sem: ['armillaria-mellea', 'galerina-marginata'], confusoes: 'Armilárias e Hypholoma capnoides.', toxinas: 'Irritantes gastrointestinais.', sind: 'gastro', nota: '', fontes: [0, 1],
-    tr: { anel: 'var', volva: 'nao', sub: 'madeira', esp: 'preta', latex: 'nao', tam: 'pequeno', cheiro: 'nenhum' } },
-  { id: 'agaricus-xanthodermus', nc: 'Agárico-amarelante', alt: [], sci: 'Agaricus xanthodermus', fam: 'Agaricaceae', ed: 'toxico', danger: 3, him: 'laminas',
-    chapeu: '5 a 15 cm, branco, por vezes acinzentado, amarelece intensamente ao raspar.', pe: 'Branco, com anel largo. A base do pé fica amarelo-crómio vivo ao corte.',
-    himen: 'Lâminas rosa, depois castanho-chocolate.', carne: 'Branca, amarelo-vivo na base. Cheiro a tinta, iodo ou fenol.', textura: 'Liso.', esporada: 'castanha', cores: ['branco', 'cinzento'],
-    habitat: 'Jardins, parques, sebes, orlas, bermas.', habitats: ['jardim', 'prado', 'folhosas'], meses: [7, 8, 9, 10, 11], epoca: 'Verão e outono.',
-    floresta: 'Orlas.', distrib: 'Europa.', ident: ['Base do pé amarelo-crómio ao corte', 'Cheiro a tinta', 'Lâminas rosa a castanho'],
-    sem: ['agaricus-campestris'], confusoes: 'Cogumelo-dos-prados e outros Agaricus comestíveis.', toxinas: 'Fenóis irritantes.', sind: 'gastro', nota: '', fontes: [0, 1],
-    tr: { anel: 'sim', volva: 'nao', sub: 'solo', esp: 'castanha', latex: 'nao', tam: 'medio', cheiro: 'quimico' } },
-  { id: 'rubroboletus-satanas', nc: 'Boleto-satânico', alt: [], sci: 'Rubroboletus satanas', fam: 'Boletaceae', ed: 'toxico', danger: 3, him: 'poros',
-    chapeu: '10 a 30 cm, branco-acinzentado a cinza-esverdeado.', pe: 'Muito bojudo, amarelo em cima, vermelho em baixo, com rede vermelha.', himen: 'Poros vermelhos, azulam ao toque.',
-    carne: 'Esbranquiçada, azula ligeiramente. Cheiro desagradável em velho.', textura: 'Camurça.', esporada: 'oliva', cores: ['branco', 'cinzento'],
-    habitat: 'Carvalhos e castanheiros em solos calcários e quentes.', habitats: ['carvalhal', 'castanheiro', 'folhosas'], meses: [6, 7, 8, 9, 10], epoca: 'Verão e início do outono.',
-    floresta: 'Carvalhais calcários.', distrib: 'Sul e centro da Europa.', ident: ['Chapéu esbranquiçado', 'Poros vermelhos', 'Pé bojudo com rede vermelha'],
-    sem: ['boletus-edulis'], confusoes: 'Outros boletos de poros vermelhos.', toxinas: 'Bolesatina e outras.', sind: 'gastro', nota: '', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'oliva', latex: 'nao', tam: 'grande', cheiro: 'outro' } },
-  { id: 'scleroderma-citrinum', nc: 'Esclerodermo-comum', alt: ['Bola-de-terra'], sci: 'Scleroderma citrinum', fam: 'Sclerodermataceae', ed: 'toxico', danger: 2, him: 'outro',
-    chapeu: 'Corpo globoso de 3 a 10 cm, sem pé, casca grossa amarelada com escamas.', pe: 'Ausente ou pequena base com cordões.', himen: 'Interior (gleba) negro-arroxeado com veios brancos, depois pó escuro.',
-    carne: 'Casca branca e grossa ao corte.', textura: 'Escamoso, duro.', esporada: 'preta', cores: ['amarelo', 'castanho'], habitat: 'Bosques em solos ácidos, bermas de caminhos.',
-    habitats: ['folhosas', 'pinhal', 'carvalhal'], meses: [7, 8, 9, 10, 11], epoca: 'Verão e outono.', floresta: 'Variada.', distrib: 'Europa.',
-    ident: ['Bola sem pé', 'Interior negro-arroxeado'], sem: [], confusoes: 'Bufas-de-lobo (Lycoperdon) jovens, que são brancas por dentro, e trufas.',
-    toxinas: 'Irritantes.', sind: 'gastro', nota: '', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'preta', latex: 'nao', tam: 'pequeno', cheiro: 'outro' } },
-  { id: 'coprinopsis-atramentaria', nc: 'Coprino-de-tinta', alt: [], sci: 'Coprinopsis atramentaria', fam: 'Psathyrellaceae', ed: 'suspeito', danger: 2, him: 'laminas',
-    chapeu: '3 a 7 cm, cinzento, oval a campanulado, liso, liquefaz-se em tinta negra.', pe: 'Branco, oco.', himen: 'Lâminas brancas, depois negras e liquefeitas.',
-    carne: 'Fina.', textura: 'Liso, sulcado.', esporada: 'preta', cores: ['cinzento'], habitat: 'Em tufos junto a madeira enterrada, jardins, bermas.', habitats: ['jardim', 'madeira', 'prado'],
-    meses: [4, 5, 6, 9, 10, 11], epoca: 'Primavera e outono.', floresta: 'Locais perturbados.', distrib: 'Europa.', ident: ['Cinzento em tufos', 'Desfaz-se em tinta'],
-    sem: ['coprinus-comatus'], confusoes: 'Coprino-cabeludo (branco e escamoso).', toxinas: 'Coprina.', sind: 'coprinica', nota: 'Perigoso com álcool, mesmo bebido dias depois.', fontes: [1, 3],
-    tr: { anel: 'nao', volva: 'nao', sub: 'madeira', esp: 'preta', latex: 'nao', tam: 'pequeno', cheiro: 'nenhum' } },
-  { id: 'amanita-citrina', nc: 'Amanita-citrina', alt: [], sci: 'Amanita citrina', fam: 'Amanitaceae', ed: 'nao-comestivel', danger: 2, him: 'laminas',
-    chapeu: '4 a 10 cm, amarelo-limão pálido ou branco, com placas de véu creme.', pe: 'Branco, anel, bolbo grande com rebordo nítido (bolbo marginado).', himen: 'Lâminas brancas.',
-    carne: 'Branca, cheiro forte a batata crua.', textura: 'Placas de véu.', esporada: 'branca', cores: ['amarelo', 'branco'], habitat: 'Folhosas e coníferas em solos ácidos.',
-    habitats: ['folhosas', 'pinhal', 'carvalhal'], meses: [8, 9, 10, 11], epoca: 'Outono.', floresta: 'Variada.', distrib: 'Europa.',
-    ident: ['Cheiro a batata crua', 'Bolbo marginado', 'Amarelo-pálido'], sem: ['amanita-phalloides'], confusoes: 'Amanita-faloide, com a qual partilha habitat e aspeto geral.',
-    toxinas: 'Sem toxicidade grave conhecida, mas não comestível.', sind: '', nota: 'Importante para aprender a distinguir da amanita-faloide.', fontes: [0, 1],
-    tr: { anel: 'sim', volva: 'sim', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'medio', cheiro: 'outro' } },
-  { id: 'clathrus-ruber', nc: 'Cogumelo-gaiola', alt: [], sci: 'Clathrus ruber', fam: 'Phallaceae', ed: 'nao-comestivel', danger: 1, him: 'outro',
-    chapeu: 'Rede esponjosa vermelha em forma de gaiola, 5 a 15 cm, que nasce de um "ovo" branco.', pe: 'Ausente. Volva branca gelatinosa na base.', himen: 'Massa de esporos verde-oliva escura, malcheirosa, na face interna da rede.',
-    carne: 'Esponjosa.', textura: 'Esponjosa.', esporada: 'oliva', cores: ['vermelho', 'laranja'], habitat: 'Jardins, bosques, matas com húmus, em zonas húmidas e amenas.',
-    habitats: ['jardim', 'folhosas', 'pinhal'], meses: [4, 5, 9, 10, 11], epoca: 'Primavera e outono.', floresta: 'Variada.', distrib: 'Sul e oeste da Europa.',
-    ident: ['Gaiola vermelha', 'Cheiro a carne podre'], sem: [], confusoes: 'Inconfundível.', toxinas: 'Considerado não comestível.', sind: '', nota: 'O cheiro atrai moscas que espalham os esporos.', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'sim', sub: 'solo', esp: 'oliva', latex: 'nao', tam: 'medio', cheiro: 'outro' } },
-  { id: 'amanita-caesarea', nc: 'Amanita-dos-césares', alt: ['Laranjinha'], sci: 'Amanita caesarea', fam: 'Amanitaceae', ed: 'comestivel', danger: 0, him: 'laminas',
-    chapeu: '8 a 20 cm, laranja vivo, liso, margem estriada. Nasce de um "ovo" branco.', pe: 'Amarelo, anel amarelo pendente, volva branca grande em saco.', himen: 'Lâminas amarelas.',
-    carne: 'Branca a amarelada.', textura: 'Liso.', esporada: 'branca', cores: ['laranja', 'amarelo', 'vermelho'], habitat: 'Folhosas termófilas: carvalhos, sobreiros, castanheiros.',
-    habitats: ['carvalhal', 'castanheiro', 'montado', 'folhosas'], meses: [6, 7, 8, 9, 10], epoca: 'Verão e início do outono, após chuva e calor.', floresta: 'Soutos, carvalhais, montados.',
-    distrib: 'Sul da Europa.', ident: ['Lâminas e pé amarelos', 'Volva branca em saco', 'Chapéu laranja liso'],
-    sem: ['amanita-muscaria', 'amanita-phalloides'], confusoes: 'Mata-moscas lavada pela chuva (lâminas e pé brancos). Em ovo, pode confundir-se com a amanita-faloide: um ovo cortado da faloide mostra branco-esverdeado.',
-    toxinas: '', sind: '', nota: 'Nunca colher ovos fechados.', fontes: [0, 1],
-    tr: { anel: 'sim', volva: 'sim', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'grande', cheiro: 'nenhum' } },
-  { id: 'amanita-rubescens', nc: 'Amanita-avermelhada', alt: [], sci: 'Amanita rubescens', fam: 'Amanitaceae', ed: 'comestivel', danger: 0, him: 'laminas',
-    chapeu: '6 a 15 cm, castanho-avermelhado com verrugas acinzentadas a rosadas.', pe: 'Branco a rosado, anel estriado na face superior, bolbo sem rebordo.', himen: 'Lâminas brancas, manchadas de vermelho.',
-    carne: 'Branca, avermelha lentamente ao corte e nas galerias de larvas.', textura: 'Verrugoso.', esporada: 'branca', cores: ['castanho', 'rosa'], habitat: 'Folhosas e coníferas.',
-    habitats: ['folhosas', 'pinhal', 'carvalhal', 'montado'], meses: [6, 7, 8, 9, 10, 11], epoca: 'Verão e outono.', floresta: 'Variada.', distrib: 'Europa.',
-    ident: ['Carne avermelha', 'Anel estriado'], sem: ['amanita-pantherina'], confusoes: 'Amanita-pantera, tóxica.', toxinas: 'Crua é tóxica (hemolisinas destruídas pela cozedura).', sind: '',
-    nota: 'Desaconselhada a principiantes pela semelhança com a amanita-pantera.', fontes: [0, 1, 2],
-    tr: { anel: 'sim', volva: 'sim', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'medio', cheiro: 'nenhum' } },
-  { id: 'boletus-edulis', nc: 'Boleto', alt: ['Tortulho', 'Cepe'], sci: 'Boletus edulis', fam: 'Boletaceae', ed: 'comestivel', danger: 0, him: 'poros',
-    chapeu: '8 a 25 cm, castanho claro a escuro, liso, ligeiramente gorduroso.', pe: 'Bojudo, claro, com rede branca fina no topo.', himen: 'Tubos e poros brancos, depois amarelo-esverdeados. Não azulam.',
-    carne: 'Branca, firme, não muda de cor.', textura: 'Liso.', esporada: 'oliva', cores: ['castanho'], habitat: 'Castanheiros, carvalhos, pinheiros.',
-    habitats: ['castanheiro', 'carvalhal', 'pinhal', 'folhosas'], meses: [8, 9, 10, 11], epoca: 'Fim do verão e outono.', floresta: 'Soutos e carvalhais.', distrib: 'Hemisfério norte.',
-    ident: ['Poros brancos a verde-amarelados', 'Rede clara no pé', 'Carne branca imutável'], sem: ['rubroboletus-satanas', 'boletus-aereus'],
-    confusoes: 'Tylopilus felleus (muito amargo, poros rosados, rede escura) e boletos de poros vermelhos.', toxinas: '', sind: '', nota: '', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'oliva', latex: 'nao', tam: 'grande', cheiro: 'nenhum' } },
-  { id: 'boletus-aereus', nc: 'Boleto-negro', alt: ['Tortulho-negro'], sci: 'Boletus aereus', fam: 'Boletaceae', ed: 'comestivel', danger: 0, him: 'poros',
-    chapeu: '8 a 20 cm, castanho muito escuro a quase negro, aveludado e seco.', pe: 'Bojudo, castanho, com rede castanha.', himen: 'Poros brancos, depois amarelo-esverdeados.',
-    carne: 'Branca, firme, imutável.', textura: 'Aveludado.', esporada: 'oliva', cores: ['castanho', 'preto'], habitat: 'Folhosas termófilas: castanheiros, carvalhos, sobreiros.',
-    habitats: ['castanheiro', 'montado', 'carvalhal'], meses: [6, 7, 8, 9, 10, 11], epoca: 'Verão e outono.', floresta: 'Soutos e montados.', distrib: 'Sul da Europa.',
-    ident: ['Chapéu quase negro e aveludado', 'Poros claros', 'Carne branca'], sem: ['boletus-edulis'], confusoes: 'Outros boletos escuros.', toxinas: '', sind: '', nota: '', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'oliva', latex: 'nao', tam: 'grande', cheiro: 'nenhum' } },
-  { id: 'cantharellus-cibarius', nc: 'Cantarelo', alt: ['Canário'], sci: 'Cantharellus cibarius', fam: 'Cantharellaceae', ed: 'comestivel', danger: 0, him: 'pregas',
-    chapeu: '3 a 10 cm, amarelo-gema, irregular, margem ondulada.', pe: 'Da mesma cor, contínuo com o chapéu.', himen: 'Pregas (falsas lâminas) grossas, ramificadas e decorrentes.',
-    carne: 'Branca a amarelada, firme, cheiro a damasco.', textura: 'Liso.', esporada: 'creme', cores: ['amarelo', 'laranja'], habitat: 'No solo, folhosas e coníferas.',
-    habitats: ['folhosas', 'pinhal', 'carvalhal', 'castanheiro'], meses: [6, 7, 8, 9, 10, 11], epoca: 'Verão e outono.', floresta: 'Variada.', distrib: 'Europa.',
-    ident: ['Pregas em vez de lâminas', 'Cheiro a damasco', 'Cresce no solo, não em tufos'], sem: ['omphalotus-olearius', 'cortinarius-orellanus'],
-    confusoes: 'Cogumelo-da-oliveira (tufos em madeira, lâminas verdadeiras), Hygrophoropsis aurantiaca e o cortinário-alaranjado.', toxinas: '', sind: '', nota: '', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'creme', latex: 'nao', tam: 'pequeno', cheiro: 'fruta' } },
-  { id: 'macrolepiota-procera', nc: 'Frade', alt: ['Roca', 'Parasol'], sci: 'Macrolepiota procera', fam: 'Agaricaceae', ed: 'comestivel', danger: 0, him: 'laminas',
-    chapeu: '10 a 30 cm, escamas castanhas concêntricas sobre fundo claro, mamelão castanho central.', pe: 'Alto, com faixas tigradas castanhas e anel duplo que desliza.', himen: 'Lâminas brancas, livres.',
-    carne: 'Branca, não avermelha.', textura: 'Escamoso.', esporada: 'branca', cores: ['castanho', 'branco'], habitat: 'Prados, clareiras, orlas de bosque.',
-    habitats: ['prado', 'folhosas', 'pinhal'], meses: [8, 9, 10, 11], epoca: 'Fim do verão e outono.', floresta: 'Orlas e clareiras.', distrib: 'Europa.',
-    ident: ['Muito grande', 'Pé tigrado', 'Anel móvel'], sem: ['lepiota-brunneoincarnata', 'amanita-pantherina'],
-    confusoes: 'Lepiotas pequenas mortais, Chlorophyllum (carne avermelha) e amanitas jovens.', toxinas: '', sind: '', nota: 'Nunca colher exemplares com chapéu inferior a 10 cm.', fontes: [0, 1],
-    tr: { anel: 'sim', volva: 'nao', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'grande', cheiro: 'nenhum' } },
-  { id: 'lactarius-deliciosus', nc: 'Sancha', alt: ['Pinheira'], sci: 'Lactarius deliciosus', fam: 'Russulaceae', ed: 'comestivel', danger: 0, him: 'laminas',
-    chapeu: '5 a 12 cm, laranja com zonas concêntricas, deprimido, mancha-se de verde.', pe: 'Laranja, oco, com pequenas covinhas.', himen: 'Lâminas laranja que esverdeiam.',
-    carne: 'Quebradiça. Látex laranja-cenoura.', textura: 'Liso.', esporada: 'creme', cores: ['laranja', 'verde'], habitat: 'Pinhais.',
-    habitats: ['pinhal'], meses: [9, 10, 11, 12], epoca: 'Outono.', floresta: 'Pinhal.', distrib: 'Europa.', ident: ['Látex laranja', 'Manchas verdes', 'Zonas concêntricas'],
-    sem: ['lactarius-torminosus'], confusoes: 'Lactarius torminosus (látex branco, margem lanosa, tóxico) e outras sanchas.', toxinas: '', sind: '', nota: 'Tinge a urina de vermelho, sem perigo.', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'creme', latex: 'sim', tam: 'medio', cheiro: 'nenhum' } },
-  { id: 'lactarius-torminosus', nc: 'Lactário-felpudo', alt: [], sci: 'Lactarius torminosus', fam: 'Russulaceae', ed: 'toxico', danger: 3, him: 'laminas',
-    chapeu: '4 a 10 cm, rosa-salmão com zonas, margem enrolada e muito lanosa.', pe: 'Rosado pálido.', himen: 'Lâminas creme-rosadas.', carne: 'Látex branco, muito picante.',
-    textura: 'Lanoso na margem.', esporada: 'creme', cores: ['rosa', 'laranja'], habitat: 'Junto a bétulas.', habitats: ['folhosas'], meses: [8, 9, 10], epoca: 'Fim do verão e outono.',
-    floresta: 'Bidoais.', distrib: 'Europa, mais a norte.', ident: ['Margem lanosa', 'Látex branco picante'], sem: ['lactarius-deliciosus'], confusoes: 'Sanchas.',
-    toxinas: 'Irritantes.', sind: 'gastro', nota: '', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'creme', latex: 'sim', tam: 'medio', cheiro: 'nenhum' } },
-  { id: 'calocybe-gambosa', nc: 'Cogumelo-de-São-Jorge', alt: ['Pardilha'], sci: 'Calocybe gambosa', fam: 'Lyophyllaceae', ed: 'comestivel', danger: 0, him: 'laminas',
-    chapeu: '5 a 15 cm, branco a creme, carnudo, margem enrolada.', pe: 'Branco, robusto, sem anel nem volva.', himen: 'Lâminas brancas a creme, muito apertadas.',
-    carne: 'Branca, cheiro forte a farinha fresca.', textura: 'Liso, seco.', esporada: 'branca', cores: ['branco', 'creme'], habitat: 'Prados, orlas, sebes, muitas vezes em círculos.',
-    habitats: ['prado', 'folhosas', 'jardim'], meses: [4, 5, 6], epoca: 'Primavera.', floresta: 'Orlas.', distrib: 'Europa.', ident: ['Primavera', 'Cheiro a farinha', 'Lâminas muito apertadas'],
-    sem: ['inosperma-erubescens', 'entoloma-sinuatum', 'amanita-verna'], confusoes: 'Inocibe-avermelhante e amanita-primaveril (mesma época, mortais ou muito tóxicas) e entoloma-lívido.',
-    toxinas: '', sind: '', nota: '', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'medio', cheiro: 'farinha' } },
-  { id: 'craterellus-cornucopioides', nc: 'Trombeta-dos-mortos', alt: [], sci: 'Craterellus cornucopioides', fam: 'Cantharellaceae', ed: 'comestivel', danger: 0, him: 'pregas',
-    chapeu: 'Funil de 3 a 8 cm, negro a cinzento-escuro, oco até à base.', pe: 'Integrado no funil.', himen: 'Face externa lisa a rugosa, cinzenta.', carne: 'Fina, elástica.',
-    textura: 'Escamoso por dentro.', esporada: 'branca', cores: ['preto', 'cinzento'], habitat: 'Folhosas, entre folhas, em grupos.', habitats: ['folhosas', 'carvalhal', 'castanheiro'],
-    meses: [9, 10, 11, 12], epoca: 'Outono.', floresta: 'Carvalhais e soutos.', distrib: 'Europa.', ident: ['Funil negro oco', 'Sem lâminas'], sem: [], confusoes: 'Poucas.', toxinas: '', sind: '', nota: '', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'pequeno', cheiro: 'fruta' } },
-  { id: 'hydnum-repandum', nc: 'Pé-de-carneiro', alt: [], sci: 'Hydnum repandum', fam: 'Hydnaceae', ed: 'comestivel', danger: 0, him: 'aculeos',
-    chapeu: '5 a 15 cm, creme a alaranjado pálido, irregular.', pe: 'Claro, por vezes excêntrico.', himen: 'Acúleos (pequenos espinhos) por baixo do chapéu, em vez de lâminas ou poros.',
-    carne: 'Branca, firme, quebradiça.', textura: 'Camurça.', esporada: 'branca', cores: ['creme', 'laranja'], habitat: 'Folhosas e coníferas.',
-    habitats: ['folhosas', 'pinhal', 'carvalhal'], meses: [9, 10, 11, 12], epoca: 'Outono.', floresta: 'Variada.', distrib: 'Europa.', ident: ['Espinhos por baixo do chapéu'], sem: [],
-    confusoes: 'Outros Hydnum.', toxinas: '', sind: '', nota: '', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'medio', cheiro: 'nenhum' } },
-  { id: 'pleurotus-ostreatus', nc: 'Cogumelo-ostra', alt: ['Pleuroto'], sci: 'Pleurotus ostreatus', fam: 'Pleurotaceae', ed: 'comestivel', danger: 0, him: 'laminas',
-    chapeu: '5 a 15 cm, em forma de concha, cinzento a castanho-azulado.', pe: 'Curto, lateral ou ausente.', himen: 'Lâminas brancas, decorrentes.', carne: 'Branca.', textura: 'Liso.',
-    esporada: 'branca', cores: ['cinzento', 'castanho'], habitat: 'Em camadas sobre troncos de folhosas.', habitats: ['madeira', 'folhosas'], meses: [1, 2, 10, 11, 12],
-    epoca: 'Outono e inverno.', floresta: 'Folhosas.', distrib: 'Europa.', ident: ['Concha em madeira', 'Lâminas decorrentes brancas'], sem: ['omphalotus-olearius'],
-    confusoes: 'Cogumelo-da-oliveira (laranja) e outras espécies em madeira.', toxinas: '', sind: '', nota: '', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'nao', sub: 'madeira', esp: 'branca', latex: 'nao', tam: 'medio', cheiro: 'nenhum' } },
-  { id: 'coprinus-comatus', nc: 'Coprino-cabeludo', alt: ['Tinteiro'], sci: 'Coprinus comatus', fam: 'Agaricaceae', ed: 'comestivel', danger: 0, him: 'laminas',
-    chapeu: '5 a 15 cm de altura, cilíndrico, branco com escamas, desfaz-se em tinta negra.', pe: 'Branco, oco, com anel móvel.', himen: 'Lâminas brancas, rosadas e depois negras.',
-    carne: 'Branca.', textura: 'Escamoso.', esporada: 'preta', cores: ['branco'], habitat: 'Prados, bermas, terrenos remexidos.', habitats: ['prado', 'jardim'],
-    meses: [4, 5, 9, 10, 11], epoca: 'Primavera e outono.', floresta: 'Espaços abertos.', distrib: 'Europa.', ident: ['Cilíndrico branco escamoso', 'Desfaz-se em tinta'],
-    sem: ['coprinopsis-atramentaria', 'amanita-virosa'], confusoes: 'Coprino-de-tinta (perigoso com álcool) e amanitas brancas jovens.', toxinas: '', sind: '', nota: 'Só exemplares jovens de lâminas brancas.', fontes: [0, 1],
-    tr: { anel: 'sim', volva: 'nao', sub: 'solo', esp: 'preta', latex: 'nao', tam: 'medio', cheiro: 'nenhum' } },
-  { id: 'agaricus-campestris', nc: 'Cogumelo-dos-prados', alt: ['Cogumelo-do-campo'], sci: 'Agaricus campestris', fam: 'Agaricaceae', ed: 'comestivel', danger: 0, him: 'laminas',
-    chapeu: '4 a 10 cm, branco, sedoso, por vezes com escamas finas.', pe: 'Branco, curto, com anel fino e frágil. Sem volva.', himen: 'Lâminas rosa vivo quando jovens, depois castanho-escuro.',
-    carne: 'Branca, pode rosar levemente, cheiro agradável.', textura: 'Sedoso.', esporada: 'castanha', cores: ['branco'], habitat: 'Prados e pastagens com gado.', habitats: ['prado'],
-    meses: [8, 9, 10, 11], epoca: 'Fim do verão e outono, após chuva.', floresta: 'Prados.', distrib: 'Europa.', ident: ['Lâminas rosa a castanhas', 'Sem volva', 'Prados'],
-    sem: ['agaricus-xanthodermus', 'amanita-verna', 'amanita-virosa', 'lepiota-brunneoincarnata'], confusoes: 'Agárico-amarelante (amarelo na base, cheiro a tinta) e amanitas brancas mortais (lâminas brancas, volva).',
-    toxinas: '', sind: '', nota: '', fontes: [0, 1],
-    tr: { anel: 'sim', volva: 'nao', sub: 'solo', esp: 'castanha', latex: 'nao', tam: 'medio', cheiro: 'nenhum' } },
-  { id: 'lepista-nuda', nc: 'Pé-violeta', alt: [], sci: 'Lepista nuda', fam: 'Tricholomataceae', ed: 'comestivel', danger: 0, him: 'laminas',
-    chapeu: '6 a 15 cm, violeta a acastanhado-lilás, liso.', pe: 'Violeta, fibroso, sem anel.', himen: 'Lâminas lilases, separáveis.', carne: 'Lilás, cheiro aromático, frutado.',
-    textura: 'Liso.', esporada: 'rosa', cores: ['violeta', 'castanho'], habitat: 'Folhosas, pinhais, jardins, montes de folhas.', habitats: ['folhosas', 'pinhal', 'jardim'],
-    meses: [10, 11, 12, 1], epoca: 'Outono tardio e inverno.', floresta: 'Variada.', distrib: 'Europa.', ident: ['Violeta', 'Esporada rosa pálido', 'Sem cortina'],
-    sem: ['cortinarius-orellanus'], confusoes: 'Cortinários violáceos (esporada ferrugem, teia de cortina no jovem).', toxinas: 'Crua pode causar perturbações.', sind: '', nota: '', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'rosa', latex: 'nao', tam: 'medio', cheiro: 'fruta' } },
-  { id: 'fistulina-hepatica', nc: 'Língua-de-vaca', alt: [], sci: 'Fistulina hepatica', fam: 'Fistulinaceae', ed: 'comestivel', danger: 0, him: 'poros',
-    chapeu: '10 a 25 cm, em forma de língua ou fígado, vermelho-acastanhado, húmido.', pe: 'Curto, lateral.', himen: 'Tubos separados entre si, creme a rosados.',
-    carne: 'Vermelha com veios, suco avermelhado, sabor ácido.', textura: 'Gelatinoso.', esporada: 'castanha', cores: ['vermelho', 'castanho'], habitat: 'Troncos de carvalhos e castanheiros.',
-    habitats: ['madeira', 'castanheiro', 'carvalhal'], meses: [8, 9, 10, 11], epoca: 'Fim do verão e outono.', floresta: 'Soutos e carvalhais.', distrib: 'Europa.',
-    ident: ['Parece fígado cru', 'Em carvalho ou castanheiro'], sem: [], confusoes: 'Poucas.', toxinas: '', sind: '', nota: '', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'nao', sub: 'madeira', esp: 'castanha', latex: 'nao', tam: 'grande', cheiro: 'nenhum' } },
-  { id: 'morchella-esculenta', nc: 'Morchela', alt: ['Pantorra'], sci: 'Morchella esculenta', fam: 'Morchellaceae', ed: 'comestivel', danger: 0, him: 'outro',
-    chapeu: '4 a 12 cm, em forma de esponja com alvéolos, creme a ocre.', pe: 'Branco, granuloso. Chapéu e pé formam uma só cavidade oca.', himen: 'Nos alvéolos.',
-    carne: 'Fina, cerosa, oca.', textura: 'Alveolado.', esporada: 'creme', cores: ['creme', 'amarelo', 'castanho'], habitat: 'Orlas, ribeiras, sob freixos e olmos, locais queimados.',
-    habitats: ['folhosas', 'jardim'], meses: [3, 4, 5], epoca: 'Primavera.', floresta: 'Galerias ribeirinhas.', distrib: 'Hemisfério norte.', ident: ['Esponja alveolada', 'Totalmente oca por dentro'],
-    sem: ['gyromitra-esculenta'], confusoes: 'Gyromitra esculenta (aspeto de cérebro, interior com câmaras, mortal).', toxinas: 'Crua ou mal cozinhada é tóxica.', sind: '', nota: '', fontes: [0, 1, 3],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'creme', latex: 'nao', tam: 'medio', cheiro: 'nenhum' } },
-  { id: 'gyromitra-esculenta', nc: 'Falsa-morchela', alt: [], sci: 'Gyromitra esculenta', fam: 'Discinaceae', ed: 'mortal', danger: 5, him: 'outro',
-    chapeu: '4 a 10 cm, castanho-avermelhado, com dobras em forma de cérebro.', pe: 'Esbranquiçado, curto. Interior com várias câmaras.', himen: 'Na superfície das dobras.',
-    carne: 'Frágil.', textura: 'Cerebriforme.', esporada: 'creme', cores: ['castanho', 'vermelho'], habitat: 'Pinhais em solos arenosos.', habitats: ['pinhal'],
-    meses: [3, 4, 5], epoca: 'Primavera.', floresta: 'Pinhal.', distrib: 'Europa, sobretudo central e norte. Rara em Portugal.', ident: ['Aspeto de cérebro', 'Interior com câmaras'],
-    sem: ['morchella-esculenta'], confusoes: 'Morchelas.', toxinas: 'Giromitrina, que origina monometil-hidrazina, até no vapor da cozedura.', sind: 'gyromitra', nota: '', fontes: [2, 3, 4],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'creme', latex: 'nao', tam: 'medio', cheiro: 'nenhum' } },
-  { id: 'armillaria-mellea', nc: 'Armilária', alt: ['Cogumelo-do-mel'], sci: 'Armillaria mellea', fam: 'Physalacriaceae', ed: 'suspeito', danger: 2, him: 'laminas',
-    chapeu: '3 a 10 cm, amarelo-mel com pequenas escamas escuras ao centro.', pe: 'Longo, em tufo, com anel algodoado branco a amarelado.', himen: 'Lâminas esbranquiçadas, decorrentes.',
-    carne: 'Branca, sabor adstringente.', textura: 'Escamoso.', esporada: 'branca', cores: ['amarelo', 'castanho'], habitat: 'Em grandes tufos sobre cepos e raízes de árvores vivas ou mortas.',
-    habitats: ['madeira', 'folhosas', 'pinhal', 'castanheiro'], meses: [9, 10, 11, 12], epoca: 'Outono.', floresta: 'Qualquer bosque.', distrib: 'Europa.',
-    ident: ['Tufos em madeira', 'Anel algodoado', 'Esporada branca'], sem: ['galerina-marginata', 'hypholoma-fasciculare'],
-    confusoes: 'Galerina-marginada (mortal, esporada castanha) e hifoloma-fasciculado.', toxinas: 'Crua ou mal cozinhada provoca perturbações gastrointestinais.', sind: 'gastro', nota: 'Parasita que mata árvores.', fontes: [0, 1],
-    tr: { anel: 'sim', volva: 'nao', sub: 'madeira', esp: 'branca', latex: 'nao', tam: 'medio', cheiro: 'nenhum' } },
-  { id: 'tricholoma-sulphureum', nc: 'Tricoloma-sulfúreo', alt: [], sci: 'Tricholoma sulphureum', fam: 'Tricholomataceae', ed: 'toxico', danger: 2, him: 'laminas',
-    chapeu: '3 a 8 cm, amarelo-enxofre, seco.', pe: 'Amarelo, sem anel.', himen: 'Lâminas amarelas, espaçadas.', carne: 'Amarela, cheiro forte a gás de iluminação.',
-    textura: 'Seco.', esporada: 'branca', cores: ['amarelo'], habitat: 'Folhosas e coníferas.', habitats: ['folhosas', 'pinhal', 'carvalhal'], meses: [9, 10, 11], epoca: 'Outono.',
-    floresta: 'Variada.', distrib: 'Europa.', ident: ['Cheiro a gás', 'Amarelo uniforme'], sem: ['tricholoma-equestre'], confusoes: 'Míscaro-amarelo.', toxinas: 'Irritantes.', sind: 'gastro', nota: '', fontes: [0, 1],
-    tr: { anel: 'nao', volva: 'nao', sub: 'solo', esp: 'branca', latex: 'nao', tam: 'medio', cheiro: 'quimico' } },
-];
-const FUNGI_BY_ID = Object.fromEntries(FUNGI.map(f => [f.id, f]));
-const DEADLY_WHITE = ['amanita-phalloides', 'amanita-verna', 'amanita-virosa', 'lepiota-brunneoincarnata'];
-
-/* chave de identificação por características */
-const KEY_Q = [
-  { k: 'him', q: 'Por baixo do chapéu', o: [['laminas', 'Lâminas'], ['poros', 'Poros / tubos'], ['pregas', 'Pregas (falsas lâminas)'], ['aculeos', 'Espinhos'], ['outro', 'Outro (bola, esponja, gaiola)']] },
-  { k: 'cor', q: 'Cor do chapéu', multi: true, o: [['branco', 'Branco'], ['creme', 'Creme'], ['amarelo', 'Amarelo'], ['laranja', 'Laranja'], ['vermelho', 'Vermelho'], ['rosa', 'Rosa'], ['castanho', 'Castanho'], ['cinzento', 'Cinzento'], ['verde', 'Verde'], ['violeta', 'Violeta'], ['preto', 'Preto']] },
-  { k: 'anel', q: 'Anel no pé', o: [['sim', 'Sim'], ['nao', 'Não']] },
-  { k: 'volva', q: 'Volva (saco ou bolbo na base, escavar o pé inteiro)', o: [['sim', 'Sim'], ['nao', 'Não']] },
-  { k: 'sub', q: 'Onde cresce', o: [['solo', 'No solo'], ['madeira', 'Em madeira ou tronco']] },
-  { k: 'hab', q: 'Habitat', o: [['carvalhal', 'Carvalhal'], ['castanheiro', 'Souto'], ['montado', 'Montado'], ['pinhal', 'Pinhal'], ['eucaliptal', 'Eucaliptal'], ['folhosas', 'Outras folhosas'], ['prado', 'Prado'], ['jardim', 'Jardim / parque'], ['oliveira', 'Olival']] },
-  { k: 'esp', q: 'Cor da esporada (deixar o chapéu sobre papel algumas horas)', o: [['branca', 'Branca'], ['creme', 'Creme'], ['rosa', 'Rosa'], ['castanha', 'Castanha / ferrugem'], ['preta', 'Preta / púrpura'], ['oliva', 'Oliva']] },
-  { k: 'latex', q: 'Liberta látex ao partir', o: [['sim', 'Sim'], ['nao', 'Não']] },
-  { k: 'tam', q: 'Diâmetro do chapéu', o: [['pequeno', 'Menos de 5 cm'], ['medio', '5 a 12 cm'], ['grande', 'Mais de 12 cm']] },
-  { k: 'cheiro', q: 'Cheiro', o: [['farinha', 'Farinha'], ['fruta', 'Fruta / damasco'], ['quimico', 'Químico / tinta / gás'], ['outro', 'Outro marcado'], ['nenhum', 'Fraco ou nenhum']] },
-];
-const KEY_W = { him: 3, cor: 2, anel: 2.5, volva: 3, sub: 2, hab: 1.5, esp: 3, latex: 2, tam: 1, cheiro: 1.5, mes: 1 };
-function keyMatch(ans) {
-  const month = new Date().getMonth() + 1;
-  const res = FUNGI.map(f => {
-    let s = 0, max = 0; const ok = [], ko = [];
-    const add = (w, good, label) => { max += w; if (good) { s += w; ok.push(label); } else ko.push(label); };
-    const qlab = k => KEY_Q.find(q => q.k === k);
-    const olab = (k, v) => (qlab(k).o.find(o => o[0] === v) || [v, v])[1];
-    if (ans.him) add(KEY_W.him, f.him === ans.him, 'Himénio: ' + olab('him', ans.him));
-    if (ans.cor && ans.cor.length) add(KEY_W.cor, ans.cor.some(c => f.cores.includes(c)), 'Cor: ' + ans.cor.map(c => olab('cor', c)).join(', '));
-    for (const k of ['anel', 'volva', 'sub', 'esp', 'latex', 'tam', 'cheiro']) if (ans[k]) {
-      const fv = f.tr[k]; const good = fv === ans[k] || (fv === 'var' && k === 'anel');
-      add(KEY_W[k], good, qlab(k).q.split(' (')[0] + ': ' + olab(k, ans[k]));
-    }
-    if (ans.hab) add(KEY_W.hab, f.habitats.includes(ans.hab), 'Habitat: ' + olab('hab', ans.hab));
-    if (ans.useMonth) add(KEY_W.mes, f.meses.includes(month), 'Época (mês atual)');
-    return { f, score: max ? s / max : 0, ok, ko, max };
-  });
-  res.sort((a, b) => b.score - a.score || b.f.danger - a.f.danger);
-  return res;
-}
-
-/* ---- 16-nature.js ---- */
-/* ===== Enciclopédia da natureza (Portugal) ===== */
-const NCATS = {
-  arvore: ['Árvores', 'tree'], arbusto: ['Arbustos', 'leaf'], planta: ['Plantas silvestres', 'leaf'], flor: ['Flores', 'sun'],
-  animal: ['Animais', 'paw'], ave: ['Aves', 'bird'], inseto: ['Insetos e invertebrados', 'bug'], vestigio: ['Pegadas e vestígios', 'paw'],
-  geologia: ['Geologia', 'mountain'], rocha: ['Rochas e minerais', 'rock'], ecossistema: ['Ecossistemas', 'leaf'], floresta: ['Tipos de floresta', 'tree'],
-};
-const N = (cat, id, nc, sci, desc, hab, dist, epoca, curio, aviso = '') => ({ cat, id, nc, sci, desc, hab, dist, epoca, curio, aviso });
-const NATURE = [
-  // árvores
-  N('arvore', 'quercus-suber', 'Sobreiro', 'Quercus suber', 'Árvore de folha persistente com casca espessa de cortiça, sulcada e clara. Folhas pequenas, coriáceas, verde-escuras por cima e acinzentadas por baixo. Bolotas.', 'Solos ácidos e siliciosos, clima mediterrânico com influência atlântica. Montados e bosques.', 'Sobretudo Alentejo, Ribatejo e Algarve; presente em quase todo o país.', 'Floresce em abril e maio; bolotas de outubro a janeiro.', 'Árvore nacional de Portugal desde 2011. A cortiça é extraída de 9 em 9 anos sem abater a árvore; o número pintado no tronco indica o ano do último descortiçamento. Espécie protegida por lei.'),
-  N('arvore', 'quercus-rotundifolia', 'Azinheira', 'Quercus rotundifolia', 'Folhas pequenas, duras e por vezes espinhosas, verde-acinzentadas, feltradas por baixo. Casca escura e gretada, sem cortiça.', 'Climas secos e quentes, solos pobres. Montados e azinhais.', 'Interior sul e nordeste (Trás-os-Montes).', 'Floresce na primavera; bolotas doces no outono.', 'As bolotas doces alimentam o porco de raça alentejana. Espécie protegida.'),
-  N('arvore', 'quercus-robur', 'Carvalho-alvarinho', 'Quercus robur', 'Árvore grande de folha caduca com folhas lobadas e de pé muito curto. Bolotas com pedúnculo longo.', 'Vales húmidos e solos profundos, clima atlântico.', 'Norte e centro litoral (Minho, Douro Litoral, Beira Litoral).', 'Folhas de abril a novembro.', 'Pode viver mais de 500 anos e é a base do carvalhal atlântico, um dos ecossistemas mais ricos do país.'),
-  N('arvore', 'quercus-pyrenaica', 'Carvalho-negral', 'Quercus pyrenaica', 'Carvalho caducifólio de folhas profundamente lobadas e muito pubescentes (aveludadas), acinzentadas.', 'Montanhas do interior, solos ácidos, clima de transição.', 'Trás-os-Montes, Beiras, serras do centro.', 'Folhas tardias (maio); queda no outono.', 'Rebenta de toiça após corte ou fogo, o que lhe dá grande resistência.'),
-  N('arvore', 'castanea-sativa', 'Castanheiro', 'Castanea sativa', 'Folhas grandes, lanceoladas, de margem serrada. Ouriço espinhoso com castanhas.', 'Solos ácidos e frescos de montanha, acima de 400 a 500 m.', 'Trás-os-Montes, Beiras, Minho interior.', 'Floração em junho e julho; castanhas em outubro e novembro.', 'Os soutos tradicionais são habitat de muitos cogumelos, como o boleto.'),
-  N('arvore', 'pinus-pinaster', 'Pinheiro-bravo', 'Pinus pinaster', 'Pinheiro de agulhas longas e rígidas, em pares. Pinhas grandes e cónicas. Casca grossa castanho-avermelhada em placas.', 'Solos pobres e arenosos, do litoral às serras.', 'Todo o país, sobretudo centro e norte.', 'Todo o ano.', 'Muito plantado para madeira e resina. Muito inflamável.'),
-  N('arvore', 'pinus-pinea', 'Pinheiro-manso', 'Pinus pinea', 'Copa em forma de guarda-sol. Pinhas arredondadas com pinhões comestíveis.', 'Areias e solos ligeiros, clima mediterrânico.', 'Península de Setúbal, Alentejo litoral, Algarve.', 'Pinhas amadurecem em 3 anos.', 'Os pinhões são das sementes mais valiosas da floresta portuguesa.'),
-  N('arvore', 'ilex-aquifolium', 'Azevinho', 'Ilex aquifolium', 'Folhas coriáceas, brilhantes e espinhosas. Bagas vermelhas nas plantas femininas.', 'Bosques húmidos de montanha.', 'Norte e centro (Gerês, Estrela, Montesinho).', 'Bagas no outono e inverno.', 'Espécie protegida em Portugal: é proibido cortar ou apanhar ramos.', 'Bagas tóxicas para pessoas.'),
-  N('arvore', 'taxus-baccata', 'Teixo', 'Taxus baccata', 'Conífera de agulhas planas verde-escuras. As sementes ficam dentro de uma cápsula vermelha carnuda (arilo).', 'Barrancos frescos de montanha.', 'Raro: Gerês, Estrela.', 'Arilos no fim do verão e outono.', 'Pode viver mais de mil anos.', 'Quase toda a planta é muito tóxica (taxinas), exceto a polpa vermelha do arilo. A semente é tóxica.'),
-  N('arvore', 'betula-pubescens', 'Vidoeiro', 'Betula pubescens', 'Tronco branco com manchas escuras. Folhas pequenas e triangulares de margem serrada.', 'Montanhas húmidas, margens de linhas de água.', 'Norte e centro em altitude.', 'Folhas amarelas no outono.', 'Associa-se a muitos cogumelos, como a amanita-mata-moscas e os boletos do género Leccinum.'),
-  N('arvore', 'alnus-glutinosa', 'Amieiro', 'Alnus glutinosa', 'Folhas arredondadas, pegajosas quando novas. Pequenas pinhas lenhosas.', 'Margens de rios e ribeiros.', 'Todo o país, junto à água.', 'Pinhas persistem no inverno.', 'As raízes fixam azoto e seguram as margens dos rios.'),
-  N('arvore', 'fraxinus-angustifolia', 'Freixo', 'Fraxinus angustifolia', 'Folhas compostas de folíolos estreitos e serrados. Sementes aladas em cachos.', 'Galerias ripícolas e lameiros.', 'Todo o país.', 'Folha caduca.', 'Tradicionalmente podado para dar folha ao gado.'),
-  N('arvore', 'eucalyptus-globulus', 'Eucalipto', 'Eucalyptus globulus', 'Árvore alta de casca que se solta em tiras. Folhas jovens azuladas e redondas, adultas em forma de foice e aromáticas.', 'Plantações em todo o país.', 'Espécie exótica, originária da Austrália.', 'Todo o ano.', 'É a espécie florestal com maior área em Portugal. Muito inflamável.'),
-  N('arvore', 'arbutus-unedo', 'Medronheiro', 'Arbutus unedo', 'Pequena árvore ou arbusto de folhas serradas brilhantes. Flores brancas em sino e frutos vermelhos granulosos.', 'Matos e bosques mediterrânicos.', 'Todo o país, sobretudo serras do sul.', 'Flores e frutos ao mesmo tempo, de outubro a dezembro.', 'Os frutos são usados na aguardente de medronho.', 'Frutos muito maduros fermentam e podem ter álcool.'),
-  // arbustos
-  N('arbusto', 'cistus-ladanifer', 'Esteva', 'Cistus ladanifer', 'Arbusto de folhas pegajosas e aromáticas. Flores grandes brancas, muitas vezes com mancha púrpura na base das pétalas.', 'Solos pobres e ácidos, áreas ardidas.', 'Sul e interior.', 'Floresce de março a junho.', 'A resina (lábdano) é usada em perfumaria.'),
-  N('arbusto', 'erica-australis', 'Urze-vermelha', 'Erica australis', 'Arbusto de pequenas folhas em agulha e flores em sino rosa-púrpura.', 'Matos de montanha, solos ácidos.', 'Norte e centro.', 'Floresce de fevereiro a junho.', 'As raízes (torgas) foram usadas para carvão e cachimbos.'),
-  N('arbusto', 'ulex-europaeus', 'Tojo', 'Ulex europaeus', 'Arbusto muito espinhoso com flores amarelas que cheiram a coco.', 'Matos, orlas, áreas ardidas.', 'Todo o país, sobretudo norte e centro.', 'Floresce no inverno e primavera.', 'Usado tradicionalmente como cama para o gado.'),
-  N('arbusto', 'cytisus-striatus', 'Giesta', 'Cytisus striatus', 'Arbusto de ramos verdes estriados quase sem folhas. Flores amarelas como ervilhas.', 'Matos e orlas, solos ácidos.', 'Norte e centro.', 'Floresce de março a junho.', 'Fixa azoto e recupera solos degradados.', 'Contém alcaloides; não ingerir.'),
-  N('arbusto', 'pterospartum-tridentatum', 'Carqueja', 'Pterospartum tridentatum', 'Pequeno arbusto de caules achatados e alados. Flores amarelas em cachos.', 'Matos de serra, solos ácidos.', 'Norte e centro.', 'Floresce de março a julho.', 'As flores são usadas em infusão e no tempero tradicional do arroz de carqueja.'),
-  N('arbusto', 'rubus-ulmifolius', 'Silva', 'Rubus ulmifolius', 'Arbusto espinhoso e trepador de folhas compostas. Flores rosa e amoras negras.', 'Sebes, orlas, margens de caminhos.', 'Todo o país.', 'Amoras de julho a setembro.', 'Abrigo e alimento para muitas aves e mamíferos.'),
-  N('arbusto', 'juniperus-communis-alpina', 'Zimbro-anão', 'Juniperus communis subsp. alpina', 'Arbusto rasteiro de agulhas curtas e picantes. Gálbulas azul-escuras.', 'Altitudes elevadas, entre penedos.', 'Serra da Estrela, Gerês, Montesinho.', 'Gálbulas maduras no segundo ano.', 'Forma matos característicos no planalto superior da Estrela.'),
-  // plantas silvestres
-  N('planta', 'urtica-dioica', 'Urtiga', 'Urtica dioica', 'Erva de folhas serradas cobertas de pelos urticantes.', 'Solos ricos em azoto, junto a currais, muros e linhas de água.', 'Todo o país.', 'Primavera a outono.', 'Os pelos injetam ácido fórmico e histamina.', 'Causa ardor ao contacto.'),
-  N('planta', 'conium-maculatum', 'Cicuta', 'Conium maculatum', 'Umbelífera alta de caule liso com manchas púrpura, folhas muito recortadas e cheiro desagradável a rato quando esmagada. Flores brancas em umbela.', 'Bermas, terrenos baldios, margens húmidas.', 'Todo o país.', 'Floresce de maio a agosto.', 'Foi o veneno usado na execução de Sócrates.', 'Mortal. Confunde-se com funcho, salsa, cenoura-brava e cerefólio.'),
-  N('planta', 'oenanthe-crocata', 'Embude', 'Oenanthe crocata', 'Umbelífera robusta de folhas brilhantes recortadas e flores brancas. Raízes tuberosas que libertam um suco amarelado ao corte.', 'Margens de ribeiros, valas e lameiros.', 'Muito comum em todo o país.', 'Floresce de maio a julho.', 'Considerada uma das plantas mais venenosas da Europa.', 'Mortal. As raízes confundem-se com cenouras ou nabos bravos.'),
-  N('planta', 'foeniculum-vulgare', 'Funcho', 'Foeniculum vulgare', 'Umbelífera de folhas em fios finos, flores amarelas e forte cheiro a anis.', 'Bermas, terrenos secos.', 'Todo o país.', 'Floresce no verão.', 'Distingue-se das umbelíferas tóxicas pelo cheiro a anis e pelas flores amarelas.', 'Nunca colher umbelíferas sem certeza absoluta: há espécies mortais semelhantes.'),
-  N('planta', 'pteridium-aquilinum', 'Feto-ordinário', 'Pteridium aquilinum', 'Feto alto com frondes triangulares muito divididas.', 'Matos, clareiras, solos ácidos.', 'Todo o país.', 'Frondes do fim da primavera ao outono.', 'Pode cobrir encostas inteiras após incêndios.', 'Tóxico para o gado e potencialmente cancerígeno.'),
-  N('planta', 'hypericum-perforatum', 'Hipericão', 'Hypericum perforatum', 'Erva de flores amarelas com cinco pétalas. As folhas têm pontos translúcidos visíveis contra a luz.', 'Prados secos, bermas, orlas.', 'Todo o país.', 'Floresce de maio a agosto.', 'Tem uso medicinal tradicional.', 'Pode causar fotossensibilidade e interage com vários medicamentos.'),
-  // flores
-  N('flor', 'digitalis-purpurea', 'Dedaleira', 'Digitalis purpurea', 'Espiga alta de flores tubulares rosa-púrpura com manchas no interior.', 'Orlas de bosque, taludes, solos ácidos.', 'Norte e centro.', 'Floresce de maio a julho.', 'Dá origem a medicamentos para o coração (digitálicos).', 'Muito tóxica em todas as partes.'),
-  N('flor', 'lavandula-pedunculata', 'Rosmaninho', 'Lavandula pedunculata', 'Pequeno arbusto aromático com espigas púrpura rematadas por brácteas como orelhas.', 'Matos secos, solos ácidos.', 'Todo o país.', 'Floresce de março a junho.', 'Muito procurado pelas abelhas: mel de rosmaninho.'),
-  N('flor', 'narcissus-bulbocodium', 'Campainhas-amarelas', 'Narcissus bulbocodium', 'Pequeno narciso amarelo com a coroa em forma de funil e pétalas estreitas.', 'Prados húmidos e lameiros.', 'Todo o país.', 'Floresce de janeiro a abril.', 'Protegido pela Diretiva Habitats.', 'Os bolbos são tóxicos.'),
-  N('flor', 'paeonia-broteri', 'Rosa-albardeira', 'Paeonia broteri', 'Peónia silvestre de grandes flores rosa-carmim e folhas lustrosas.', 'Bosques e matos, solos pedregosos.', 'Endemismo ibérico, centro e sul.', 'Floresce de abril a junho.', 'O nome científico homenageia o botânico português Félix de Avelar Brotero.', 'Sementes tóxicas.'),
-  N('flor', 'ophrys-apifera', 'Erva-abelha', 'Ophrys apifera', 'Orquídea cujo lábio imita o corpo de uma abelha.', 'Prados calcários, orlas.', 'Sobretudo centro e sul.', 'Floresce de abril a junho.', 'Em Portugal reproduz-se quase sempre por autopolinização. Todas as orquídeas silvestres devem ser deixadas no local.'),
-  // animais
-  N('animal', 'canis-lupus-signatus', 'Lobo-ibérico', 'Canis lupus signatus', 'Canídeo de pelagem acinzentada com marcas negras nas patas dianteiras e lábios brancos.', 'Serras com pouca perturbação humana.', 'Norte de Portugal, a norte do Douro, e núcleo isolado a sul.', 'Todo o ano; crias em maio e junho.', 'Espécie protegida. Evita as pessoas; encontros são raros.'),
-  N('animal', 'sus-scrofa', 'Javali', 'Sus scrofa', 'Suídeo robusto de pelagem escura e áspera. As crias têm riscas claras.', 'Bosques, matos e campos agrícolas.', 'Todo o país.', 'Todo o ano; crias na primavera.', 'Revolve o solo à procura de raízes e cogumelos.', 'As fêmeas com crias podem ser agressivas. Afaste-se com calma.'),
-  N('animal', 'capreolus-capreolus', 'Corço', 'Capreolus capreolus', 'Pequeno cervídeo castanho com mancha branca na traseira. Os machos têm hastes curtas com três pontas.', 'Bosques e orlas.', 'Norte e centro.', 'Todo o ano.', 'Ladra de forma rouca quando se sente ameaçado.'),
-  N('animal', 'cervus-elaphus', 'Veado', 'Cervus elaphus', 'Grande cervídeo. Os machos têm grandes hastes ramificadas que mudam todos os anos.', 'Bosques e montados.', 'Sobretudo Trás-os-Montes, Beira interior, Tejo internacional e Alentejo.', 'Brama em setembro e outubro.', 'Os bramidos ouvem-se a quilómetros.'),
-  N('animal', 'vulpes-vulpes', 'Raposa', 'Vulpes vulpes', 'Canídeo ruivo de cauda espessa com ponta branca.', 'Todos os habitats.', 'Todo o país.', 'Todo o ano.', 'Deixa os excrementos em locais elevados para marcar território.'),
-  N('animal', 'meles-meles', 'Texugo', 'Meles meles', 'Mustelídeo robusto e cinzento com cabeça listrada de preto e branco.', 'Bosques e campos com sebes.', 'Todo o país.', 'Noturno; ativo todo o ano.', 'Vive em tocas com muitas entradas, usadas por várias gerações.'),
-  N('animal', 'lynx-pardinus', 'Lince-ibérico', 'Lynx pardinus', 'Felino de orelhas com pincel, patilhas e pelagem malhada.', 'Matos mediterrânicos com muitos coelhos.', 'Vale do Guadiana (reintrodução).', 'Todo o ano.', 'Um dos felinos mais ameaçados do mundo, em recuperação.'),
-  N('animal', 'capra-pyrenaica', 'Cabra-montês', 'Capra pyrenaica', 'Caprino selvagem. Os machos têm grandes cornos em forma de lira.', 'Escarpas e zonas rochosas de montanha.', 'Serra do Gerês.', 'Todo o ano.', 'Regressou ao Gerês a partir da Galiza depois de extinta em Portugal.'),
-  N('animal', 'vipera-latastei', 'Víbora-cornuda', 'Vipera latastei', 'Serpente curta e grossa com um apêndice em forma de corno no focinho e faixa dorsal em ziguezague. Pupila vertical.', 'Zonas rochosas e matos secos.', 'Quase todo o país, em núcleos.', 'Ativa da primavera ao outono.', 'É uma das duas víboras venenosas de Portugal.', 'Mordedura venenosa: imobilizar o membro, não cortar nem sugar, ligar 112.'),
-  N('animal', 'salamandra-salamandra', 'Salamandra-de-pintas-amarelas', 'Salamandra salamandra', 'Anfíbio negro com manchas amarelas.', 'Bosques húmidos perto de água.', 'Norte e centro.', 'Noites de chuva, outono a primavera.', 'As cores avisam os predadores de que é tóxica.', 'Segregações irritantes: lavar as mãos após contacto.'),
-  N('animal', 'lutra-lutra', 'Lontra', 'Lutra lutra', 'Mustelídeo aquático de corpo alongado, pelagem castanha e cauda grossa.', 'Rios, albufeiras e costa.', 'Todo o país.', 'Todo o ano.', 'Portugal tem uma das populações mais saudáveis da Europa.'),
-  // aves
-  N('ave', 'aquila-chrysaetos', 'Águia-real', 'Aquila chrysaetos', 'Grande águia castanho-escura com nuca dourada. Envergadura até 2,2 m.', 'Vales encaixados e serras.', 'Douro internacional, Tejo internacional, serras do interior.', 'Residente.', 'Casal fiel ao território durante toda a vida.'),
-  N('ave', 'gyps-fulvus', 'Grifo', 'Gyps fulvus', 'Abutre enorme, castanho-claro, com cabeça e pescoço brancos.', 'Escarpas rochosas.', 'Douro e Tejo internacionais.', 'Residente.', 'Planeia horas sem bater as asas, usando correntes de ar quente.'),
-  N('ave', 'neophron-percnopterus', 'Britango', 'Neophron percnopterus', 'Pequeno abutre branco com penas de voo negras e cara amarela.', 'Escarpas fluviais.', 'Douro e Tejo internacionais.', 'Estival: março a setembro.', 'Usa pedras para partir ovos. Ameaçado.'),
-  N('ave', 'pyrrhocorax-pyrrhocorax', 'Gralha-de-bico-vermelho', 'Pyrrhocorax pyrrhocorax', 'Corvídeo negro com bico curvo e patas vermelhas.', 'Falésias costeiras e serras.', 'Costa sudoeste, Serra da Estrela, Serras de Aire e Candeeiros.', 'Residente.', 'Grande acrobata em voo junto às falésias.'),
-  N('ave', 'upupa-epops', 'Poupa', 'Upupa epops', 'Ave cor de canela com crista em leque e asas listradas de preto e branco.', 'Montados, olivais, campos abertos.', 'Todo o país.', 'Sobretudo primavera e verão.', 'O canto "pu-pu-pu" deu-lhe o nome.'),
-  N('ave', 'cinclus-cinclus', 'Melro-d\'água', 'Cinclus cinclus', 'Ave pequena e castanha com peito branco, sempre junto a ribeiros.', 'Ribeiros de montanha de águas limpas.', 'Norte e centro.', 'Residente.', 'Mergulha e caminha debaixo de água. Indicador de água limpa.'),
-  N('ave', 'bubo-bubo', 'Bufo-real', 'Bubo bubo', 'A maior coruja da Europa, com tufos de penas em forma de orelha e olhos alaranjados.', 'Escarpas, vales rochosos.', 'Todo o país, sobretudo interior.', 'Residente; canta no inverno.', 'O canto grave ouve-se ao anoitecer.'),
-  N('ave', 'dendrocopos-major', 'Pica-pau-malhado', 'Dendrocopos major', 'Pica-pau preto e branco com zona vermelha sob a cauda.', 'Bosques e pinhais.', 'Todo o país.', 'Tamborila no fim do inverno.', 'Escava ninhos usados depois por outras aves.'),
-  // invertebrados
-  N('inseto', 'thaumetopoea-pityocampa', 'Processionária-do-pinheiro', 'Thaumetopoea pityocampa', 'Lagartas peludas que se deslocam em fila. Fazem ninhos de seda branca nos pinheiros.', 'Pinhais e cedros.', 'Todo o país.', 'Procissões de janeiro a abril.', 'A fila pode ter dezenas de lagartas.', 'Pelos urticantes: reações cutâneas, oculares e alérgicas. Perigosas para cães. Não tocar.'),
-  N('inseto', 'vespa-velutina', 'Vespa-asiática', 'Vespa velutina', 'Vespa escura com faixa laranja no abdómen e patas amarelas. Ninhos grandes em forma de bola, muitas vezes no alto das árvores.', 'Todos os habitats.', 'Espécie invasora, sobretudo norte e centro.', 'Primavera a outono.', 'Ataca abelhas.', 'Ataca em grupo se o ninho for perturbado. Afaste-se e comunique o ninho às autoridades (linha SOS Ambiente e Território).'),
-  N('inseto', 'lucanus-cervus', 'Vaca-loura', 'Lucanus cervus', 'O maior escaravelho da Europa. Os machos têm grandes mandíbulas como hastes.', 'Carvalhais e soutos com madeira morta.', 'Norte e centro.', 'Adultos voam ao entardecer em junho e julho.', 'As larvas vivem até 5 anos em madeira morta. Protegido.'),
-  N('inseto', 'graellsia-isabellae', 'Borboleta-isabelina', 'Graellsia isabellae', 'Grande borboleta noturna verde-pálido com nervuras castanhas e caudas longas.', 'Pinhais de montanha.', 'Muito localizada.', 'Voa em maio e junho.', 'Uma das borboletas mais belas da Europa. Protegida.'),
-  N('inseto', 'ixodes-ricinus', 'Carraça', 'Ixodes ricinus', 'Ácaro pequeno que se fixa na pele para se alimentar de sangue.', 'Vegetação alta, matos, prados com gado.', 'Todo o país.', 'Sobretudo primavera e outono.', 'Espera na vegetação com as patas abertas.', 'Pode transmitir doença de Lyme e febre escaro-nodular. Verifique o corpo após a caminhada e retire com pinça, sem esmagar.'),
-  N('inseto', 'mantis-religiosa', 'Louva-a-deus', 'Mantis religiosa', 'Inseto verde ou castanho com patas dianteiras raptoras dobradas como em oração.', 'Prados e matos.', 'Todo o país.', 'Fim do verão e outono.', 'A fêmea por vezes devora o macho depois do acasalamento.'),
-  // vestígios
-  N('vestigio', 'v-javali', 'Vestígios de javali', 'Sus scrofa', 'Pegada com duas unhas principais e marcas das unhas secundárias atrás (5 a 7 cm). Solo revolvido em grandes áreas (fossadas), lamaçais e troncos esfregados com lama.', 'Bosques e campos.', 'Todo o país.', 'Todo o ano.', 'As marcas de lama nos troncos indicam a altura do animal.'),
-  N('vestigio', 'v-raposa', 'Pegada de raposa', 'Vulpes vulpes', 'Pegada oval de 4 a 5 cm, com 4 dedos e unhas. As almofadas dos dedos laterais não ultrapassam a frente da almofada plantar. Pista em linha quase reta.', 'Todos os habitats.', 'Todo o país.', 'Todo o ano.', 'Em lama distingue-se do cão pela forma mais estreita e pela pista retilínea.'),
-  N('vestigio', 'v-lobo', 'Vestígios de lobo', 'Canis lupus signatus', 'Pegada grande (9 a 11 cm) e alongada, com dedos centrais muito avançados. Excrementos grandes com pelo e ossos, em cruzamentos de caminhos.', 'Serras do norte.', 'Norte de Portugal.', 'Todo o ano.', 'Os excrementos em locais visíveis são marcação de território.'),
-  N('vestigio', 'v-corco', 'Pegada de corço', 'Capreolus capreolus', 'Pegada fendida e estreita de 4 a 5 cm, em forma de coração.', 'Bosques e orlas.', 'Norte e centro.', 'Todo o ano.', 'O macho raspa troncos jovens com as hastes na primavera.'),
-  N('vestigio', 'v-texugo', 'Vestígios de texugo', 'Meles meles', 'Pegada larga com 5 dedos e unhas compridas. Latrinas: pequenos buracos com excrementos perto das tocas. Entradas de toca com montes de terra.', 'Bosques e sebes.', 'Todo o país.', 'Todo o ano.', 'As latrinas marcam os limites do território do grupo.'),
-  N('vestigio', 'v-lontra', 'Dejetos de lontra', 'Lutra lutra', 'Excrementos escuros com escamas e espinhas de peixe, deixados em pedras ou raízes junto à água. Cheiro característico, não desagradável.', 'Rios e ribeiros.', 'Todo o país.', 'Todo o ano.', 'São o principal indício usado nos censos de lontra.'),
-  N('vestigio', 'v-egagropilas', 'Egagrópilas', '', 'Bolas compactas de pelos e ossos regurgitadas por corujas e aves de rapina, encontradas sob poisos.', 'Ruínas, árvores velhas, escarpas.', 'Todo o país.', 'Todo o ano.', 'Desfazê-las revela crânios de pequenos mamíferos e permite saber a dieta da ave.'),
-  // geologia
-  N('geologia', 'g-granito-caos', 'Caos de blocos graníticos', '', 'Acumulações de grandes blocos arredondados de granito, resultantes da alteração química ao longo das fraturas da rocha.', 'Serras graníticas.', 'Gerês, Estrela, Monsanto, Penedos de Lumbrales.', 'Permanente.', 'As formas arredondadas formaram-se ainda debaixo do solo e ficaram expostas pela erosão.'),
-  N('geologia', 'g-glaciar', 'Vales glaciares', '', 'Vales em forma de U, rochas polidas e estriadas, blocos erráticos e moreias, deixados por glaciares da última glaciação.', 'Alta montanha.', 'Serra da Estrela (vale do Zêzere, Covão d\'Ametade) e Gerês.', 'Permanente.', 'O vale do Zêzere é um dos melhores exemplos de vale glaciar da Península Ibérica.'),
-  N('geologia', 'g-carso', 'Relevo cársico', '', 'Paisagem de calcário dissolvido pela água: lapiás (rochas esculpidas), dolinas, algares e grutas.', 'Maciços calcários.', 'Serras de Aire e Candeeiros, Sicó, Arrábida.', 'Permanente.', 'A água desaparece em algares e corre em rios subterrâneos.', 'Algares podem estar escondidos pela vegetação: cuidado fora dos trilhos.'),
-  N('geologia', 'g-quartzito', 'Cristas quartzíticas', '', 'Cristas alongadas de quartzito muito resistente que sobressaem na paisagem de xisto.', 'Serras do centro.', 'Penha Garcia, Serra do Buçaco, Portas de Ródão, Valongo.', 'Permanente.', 'Em Penha Garcia vêem-se rastos fósseis de trilobites (Cruziana) com cerca de 480 milhões de anos.'),
-  // rochas
-  N('rocha', 'r-granito', 'Granito', '', 'Rocha ígnea granular com quartzo (cinzento, vítreo), feldspato (branco ou rosado) e mica (brilhante).', 'Serras do norte e centro.', 'Norte e centro.', '', 'Base de muitas aldeias de pedra do norte.'),
-  N('rocha', 'r-xisto', 'Xisto', '', 'Rocha metamórfica que se divide em lâminas finas, cinzenta a escura.', 'Serras do centro e Alentejo.', 'Beiras, Alentejo, Algarve interior.', '', 'Material das aldeias do xisto.'),
-  N('rocha', 'r-calcario', 'Calcário', '', 'Rocha sedimentar clara, muitas vezes com fósseis. Faz efervescência com vinagre.', 'Maciços calcários e orla ocidental.', 'Estremadura, Algarve litoral, Sicó.', '', 'É dissolvida pela água da chuva, criando grutas.'),
-  N('rocha', 'r-quartzito', 'Quartzito', '', 'Rocha metamórfica muito dura, formada quase só por quartzo, clara e vítrea.', 'Cristas.', 'Centro e norte.', '', 'Era usada na pré-história para fazer ferramentas.'),
-  N('rocha', 'r-basalto', 'Basalto', '', 'Rocha vulcânica escura, de grão fino, por vezes em colunas.', 'Zonas vulcânicas.', 'Açores, Madeira, Complexo Vulcânico de Lisboa.', '', 'As colunas formam-se pela contração da lava ao arrefecer.'),
-  N('rocha', 'r-quartzo', 'Quartzo', '', 'Mineral duro (risca o vidro), transparente a leitoso, em filões brancos.', 'Filões em granitos e xistos.', 'Todo o país.', '', 'Os filões de quartzo acompanham muitas vezes minérios de estanho, volfrâmio ou ouro.'),
-  // ecossistemas
-  N('ecossistema', 'e-montado', 'Montado', '', 'Sistema agro-silvo-pastoril de sobreiros ou azinheiras dispersos com pastagem ou culturas.', 'Planícies e colinas do sul.', 'Alentejo, Ribatejo.', 'Primavera verde, verão seco.', 'Criado pelo homem há séculos, é um dos sistemas com maior biodiversidade da Europa.'),
-  N('ecossistema', 'e-carvalhal', 'Carvalhal atlântico', '', 'Bosque de carvalho-alvarinho com azevinho, gilbardeira e muitos fetos, musgos e líquenes.', 'Vales húmidos do norte.', 'Minho, Gerês, Douro Litoral.', 'Outono colorido.', 'A Mata da Albergaria (Gerês) é um exemplo bem conservado.'),
-  N('ecossistema', 'e-lameiro', 'Lameiro', '', 'Prado de montanha regado por levadas tradicionais, ceifado para feno.', 'Vales de montanha.', 'Trás-os-Montes, Minho.', 'Floridos na primavera.', 'Muito ricos em flores e insetos.'),
-  N('ecossistema', 'e-turfeira', 'Turfeiras e cervunais', '', 'Zonas encharcadas de altitude com musgos esfagno e prados de cervum (Nardus stricta).', 'Planaltos de montanha.', 'Serra da Estrela, Gerês, Montesinho.', 'Encharcadas no inverno e primavera.', 'Armazenam carbono e regulam a água das nascentes.', 'Não pisar: são muito frágeis.'),
-  N('ecossistema', 'e-ripicola', 'Galeria ripícola', '', 'Faixa de amieiros, freixos, salgueiros e choupos ao longo dos rios.', 'Margens de rios.', 'Todo o país.', 'Todo o ano.', 'Corredor ecológico para muitas espécies, incluindo a lontra.'),
-  N('ecossistema', 'e-matos', 'Matos mediterrânicos', '', 'Formações arbustivas de esteva, urze, tojo, medronheiro e aroeira.', 'Serras secas e solos pobres.', 'Todo o país, sobretudo sul.', 'Floridos na primavera.', 'Muito adaptados ao fogo, que muitos rebentam ou germinam depois.', 'Alto risco de incêndio no verão.'),
-  // tipos de floresta
-  N('floresta', 'f-pinhal', 'Pinhal', '', 'Floresta de pinheiro-bravo ou pinheiro-manso, muitas vezes plantada.', 'Litoral arenoso e serras.', 'Centro e litoral.', '', 'Habitat da sancha, do míscaro e de vários boletos.'),
-  N('floresta', 'f-souto', 'Souto', '', 'Floresta ou pomar de castanheiros, muitas vezes centenários.', 'Montanhas do interior norte e centro.', 'Trás-os-Montes, Beiras.', '', 'Excelente habitat micológico: boletos, amanita-dos-césares, cantarelos.'),
-  N('floresta', 'f-azinhal', 'Azinhal', '', 'Bosque de azinheiras em clima seco.', 'Interior sul e nordeste.', 'Alentejo, Trás-os-Montes.', '', 'Associado à amanita-pantera e a várias espécies termófilas.'),
-  N('floresta', 'f-eucaliptal', 'Eucaliptal', '', 'Plantação de eucalipto para produção de pasta de papel.', 'Todo o país.', 'Centro e litoral.', '', 'Pouca diversidade de cogumelos nativos; aparecem espécies introduzidas.'),
-  N('floresta', 'f-laurissilva', 'Laurissilva', '', 'Floresta húmida subtropical de loureiros, til, vinhático e barbusano.', 'Encostas húmidas.', 'Madeira (Património Mundial UNESCO) e restos nos Açores.', '', 'Relíquia das florestas que cobriam o sul da Europa há milhões de anos.'),
-];
-const NATURE_BY_ID = Object.fromEntries(NATURE.map(n => [n.id, n]));
-
 /* ---- 17-survival-data.js ---- */
 /* ===== Guia de sobrevivência, primeiros socorros e plantas (offline) ===== */
 // Texto simples; *texto* é mostrado a negrito. Fontes em SURV_SRC.
@@ -1986,30 +1510,8 @@ const CAMINHO_BY_ID = Object.fromEntries(CAMINHOS.map(c => [c.id, c]));
 const REF_FIX = {
   'atropa-belladonna': { names: ['Atropa bella-donna'] },
   'tamus-communis': { names: ['Dioscorea communis'] },
-  'lepista-nuda': { names: ['Collybia nuda', 'Clitocybe nuda'] },
-  'inosperma-erubescens': { names: ['Inocybe erubescens', 'Inocybe patouillardii'] },
-  'rubroboletus-satanas': { names: ['Boletus satanas'] },
-  'pterospartum-tridentatum': { names: ['Genista tridentata'] },
-  'lepiota-brunneoincarnata': { skip: ['Jakob E. Lange- Flora agaricina Danica. Vol. 1- TAB. 13.jpg'] },
-  'amanita-verna': { skip: ['Destroying angel at CMNH.JPG'] },
-  'amanita-caesarea': { skip: ['Phalloide-Caesarea.JPG', 'Phalloide-Caesarea 1.JPG'] },
-  'craterellus-cornucopioides': { skip: ['Craterellus cornucopioides emporda.jpg'] },
-  'entoloma-sinuatum': { skip: ['Roetling (2).JPG'] },
-  'boletus-edulis': { skip: ['- Boletus edulis -.jpg'] },
-  'calocybe-gambosa': { skip: ['Calocybe gambosa (41958651151).jpg', 'Fungal fairy rings study in Italia.jpg'] },
-  'fistulina-hepatica': { skip: ['2010-11-30 Fistulina hepatica (Schaeff.) With 123874.jpg', '2013 09 08i Přírodní park Baba.JPG'] },
-  'morchella-esculenta': { files: ['Morchella esculenta 270408.jpg', 'Morchella esculenta (26902814196).jpg', 'Mavrah.jpg'] },
-  'scleroderma-citrinum': { skip: ['Boletus parasiticus on Scleroderma citrinum (underside).jpg'] },
-  'clathrus-ruber': { skip: ['Clathrus ruber - habitat.jpg'] },
   'hedera-helix': { files: ['Hedera helix2.jpg'] },
-  'sus-scrofa': { files: ['A young wild boar in his environment.jpg'] },
-  'neophron-percnopterus': { files: ['Egyptian Vulture in Tal Chhapar Sanctuary November 2025 by Tisha Mukherjee 05.jpg'] },
   'nerium-oleander': { files: ['Nerium oleander 10.jpg'] },
-  'mantis-religiosa': { files: ['Mantid August 2007-2.jpg'] },
-  'v-raposa': { files: ['Trittsiegel Fuchs 1.jpg'] },
-  'v-javali': { files: ['Sus scrofa track.jpg'] },
-  'v-corco': { files: ['Capreolus.capreolus.tracks.jpg'] },
-  'vespa-velutina': { files: ['Vespa velutina 165382529.jpg'] },
 };
 
 /* ---- 20-gps.js ---- */
@@ -2369,7 +1871,6 @@ const Rec = {
       notes: '',
       comments: '',
       photos: [],
-      mushrooms: [],
       animals: '',
       plants: '',
       summits: [],
@@ -2833,10 +2334,9 @@ const Map2 = {
   rot: 0,
   follow: false,
   headingUp: false,
-  layers: { trails: true, track: true, wpts: true, obs: true, peaks: true, start: true, ess: true, cam: true },
+  layers: { trails: true, track: true, wpts: true, peaks: true, start: true, ess: true, cam: true },
   trails: [],
   wpts: [],
-  obs: [],
   peaks: [],
   ess: [],
   camWays: [],
@@ -3185,9 +2685,6 @@ const Map2 = {
           w.name,
           'pin'
         );
-    if (this.layers.obs)
-      for (const o of this.obs)
-        if (o.lat != null) this.marker(o.lat, o.lon, OBS_COLORS[o.cat] || MAP_COLORS.earth, '', 'dot');
     const sp = Rec.startPoint();
     if (sp && this.layers.start) this.marker(sp.lat, sp.lon, MAP_COLORS.green, 'Partida', 'flag');
     if (Nav.active && Nav.mode === 'target') {
@@ -3382,7 +2879,6 @@ const Map2 = {
   },
   async loadLayers() {
     this.wpts = await DB.all('waypoints');
-    this.obs = await DB.all('observations');
     this.peaks = (await KV.get('peaks'))?.items || [];
     this.ess = await Essentials.load();
     this.camWays = [];
@@ -3410,17 +2906,6 @@ const Map2 = {
     localStorage.setItem('wt.shownTrails', JSON.stringify(shown));
     return this.loadLayers();
   }
-};
-const OBS_COLORS = {
-  cogumelo: MAP_COLORS.crimson,
-  planta: MAP_COLORS.green,
-  animal: MAP_COLORS.brown,
-  arvore: MAP_COLORS.forest,
-  inseto: MAP_COLORS.mustard,
-  rocha: MAP_COLORS.rock,
-  paisagem: MAP_COLORS.blue,
-  ave: MAP_COLORS.teal,
-  outro: MAP_COLORS.violet
 };
 
 /* ---- 31-regions.js ---- */
@@ -4626,8 +4111,6 @@ const Refs = {
       seen.add(id);
       out.push({ id, sci, nc, fungo, vest });
     };
-    for (const f of FUNGI) add(f.id, f.sci.split(' (')[0], f.nc, true);
-    for (const n of NATURE) if (n.sci) add(n.id, n.sci.split(' (')[0], n.nc, false, n.cat === 'vestigio');
     for (const p of PLANTS_OK.concat(PLANTS_BAD)) add(p.id, p.sci.split(',')[0].replace(' spp.', ''), p.nc, false);
     return out;
   },
@@ -5058,7 +4541,6 @@ const NAVTABS = [
   ['explorar', 'explore', 'Explorar'],
   ['mapa', 'map', 'Mapa'],
   ['trilhos', 'trail', 'Trilhos'],
-  ['natureza', 'leaf', 'Natureza'],
   ['diario', 'book', 'Diário'],
   ['ferramentas', 'tools', 'Ferram.']
 ];
@@ -5069,18 +4551,11 @@ const TAB_OF = {
   perdido: 'ferramentas',
   guia: 'ferramentas',
   socorros: 'ferramentas',
-  plantas: 'natureza',
-  planta: 'natureza',
+  plantas: 'ferramentas',
+  planta: 'ferramentas',
   trilho: 'trilhos',
   planear: 'trilhos',
-  cogumelos: 'natureza',
-  cogumelo: 'natureza',
-  identificar: 'natureza',
-  enc: 'natureza',
-  enccat: 'natureza',
   aventura: 'diario',
-  observacoes: 'diario',
-  obs: 'diario',
   estatisticas: 'diario'
 };
 let CUR = { name: '', args: [] };
@@ -5525,49 +5000,6 @@ function profFromPts(pts) {
   }
   return out;
 }
-function mushroomSVG(f) {
-  const col =
-    {
-      branco: '#f4f1ea',
-      creme: '#e8dcbf',
-      amarelo: '#e9c93b',
-      laranja: '#e8812a',
-      vermelho: '#c9302c',
-      rosa: '#d99a9a',
-      castanho: '#8a5a35',
-      cinzento: '#9a9a92',
-      verde: '#a3a95c',
-      violeta: '#8d6aa8',
-      preto: '#2a2a2a'
-    }[f.cores[0]] || '#bbb';
-  const stem = '#efe9dc',
-    him = f.him;
-  let under = '';
-  if (him === 'laminas')
-    for (let x = -44; x <= 44; x += 6)
-      under += `<line x1="${60 + x * 0.2}" y1="66" x2="${60 + x}" y2="73" stroke="#8b7f6a" stroke-width="1"/>`;
-  else if (him === 'poros')
-    under =
-      '<rect x="18" y="64" width="84" height="9" rx="3" fill="#d8cf8a"/>' +
-      Array.from({ length: 14 }, (_, i) => `<circle cx="${22 + i * 6}" cy="68.5" r="1.3" fill="#8c8340"/>`).join('');
-  else if (him === 'aculeos')
-    for (let x = -40; x <= 40; x += 5)
-      under += `<line x1="${60 + x}" y1="67" x2="${60 + x}" y2="75" stroke="#c9a46a" stroke-width="1.5"/>`;
-  else if (him === 'pregas')
-    for (let x = -36; x <= 36; x += 8)
-      under += `<path d="M${60 + x * 0.3} 64 Q ${60 + x * 0.7} 72 ${60 + x} 74" stroke="#b99b3a" fill="none"/>`;
-  const ring =
-    f.tr.anel === 'sim' ? `<path d="M50 88 Q60 98 70 88" fill="${stem}" stroke="#9c9180" stroke-width="1.2"/>` : '';
-  const volva =
-    f.tr.volva === 'sim'
-      ? `<path d="M44 128 Q42 112 50 108 L70 108 Q78 112 76 128 Z" fill="#f7f3ea" stroke="#9c9180" stroke-width="1.4"/>`
-      : '';
-  const capShape =
-    him === 'outro'
-      ? `<ellipse cx="60" cy="70" rx="30" ry="34" fill="${col}" stroke="#00000033"/>`
-      : `<path d="M12 68 Q16 22 60 18 Q104 22 108 68 Q60 76 12 68Z" fill="${col}" stroke="#00000033"/>${under}`;
-  return `<svg viewBox="0 0 120 135" style="width:110px;height:auto"><rect x="51" y="66" width="18" height="60" rx="7" fill="${stem}" stroke="#9c9180" stroke-width="1"/>${ring}${volva}${capShape}<line x1="20" y1="130" x2="100" y2="130" stroke="#6b5d4a" stroke-width="2"/></svg>`;
-}
 function refPhotos(ref) {
   return ref?.photos?.length ? ref.photos : ref?.blob ? [{ blob: ref.blob, file: ref.file, fileUrl: ref.fileUrl }] : [];
 }
@@ -5593,11 +5025,6 @@ ACT.refZoom = async el => {
     `<img class="photo zoom" data-ref="${esc(el.dataset.id)}" data-ri="${+el.dataset.n}" alt="${esc(el.alt)}"><p class="small mut">${refCredit(p)}</p><div class="mt4 btns"><button class="btn pri" data-act="close">Fechar</button></div>`
   );
 };
-function dangerTag(f) {
-  const [l, c] = ED[f.ed];
-  return `<span class="tag ${c}">${l}</span>`;
-}
-const SAFETY = `<div class="disclaimer">${ic('alert', 'style="width:18px;height:18px;vertical-align:-3px"')} <b>Nunca consuma um cogumelo identificado por esta aplicação, por fotografia ou por inteligência artificial.</b> A identificação segura exige o exemplar inteiro, observado presencialmente por um micólogo qualificado. Em caso de ingestão suspeita: <b>112</b> ou Centro de Informação Antivenenos <b>800 250 250</b>.</div>`;
 
 /* ---- 50-explore-map.js ---- */
 /* ===== EXPLORAR ===== */
@@ -5620,9 +5047,9 @@ ROUTES.explorar = async () => {
     alerts = Weather.alerts();
   const gpsBanner =
     ST.gps === 'denied' && GPS.insecure
-      ? `<div class="banner bad">${ic('alert')}<div><b>GPS bloqueado pelo telemóvel.</b> ${esc(GPS.INSECURE_MSG)} Mapas guardados, enciclopédia, diário e ferramentas continuam a funcionar.</div></div>`
+      ? `<div class="banner bad">${ic('alert')}<div><b>GPS bloqueado pelo telemóvel.</b> ${esc(GPS.INSECURE_MSG)} Mapas guardados, guias, diário e ferramentas continuam a funcionar.</div></div>`
       : ST.gps === 'denied'
-        ? `<div class="banner bad">${ic('alert')}<div><b>Sem acesso à localização.</b> Mapas guardados, enciclopédia, diário e ferramentas continuam a funcionar. Para GPS, permita a localização nas definições do navegador para esta página.<div class="mt3 btns"><button class="btn sm" data-act="gpsRetry">Tentar novamente</button></div></div></div>`
+        ? `<div class="banner bad">${ic('alert')}<div><b>Sem acesso à localização.</b> Mapas guardados, guias, diário e ferramentas continuam a funcionar. Para GPS, permita a localização nas definições do navegador para esta página.<div class="mt3 btns"><button class="btn sm" data-act="gpsRetry">Tentar novamente</button></div></div></div>`
         : ST.gps === 'unsupported'
           ? `<div class="banner bad">${ic('alert')}<div>Este navegador não disponibiliza geolocalização.</div></div>`
           : '';
@@ -5672,7 +5099,6 @@ ROUTES.explorar = async () => {
     <div class="shortcut" style="border-color:var(--warn)" data-act="go" data-to="perdido">${ic('flag')}<div><span>${Surv.active ? 'Modo sobrevivência' : 'Estou perdido'}</span><br><em>${Surv.active ? 'Ativo desde ' + fmtClock(Surv.st.start) : 'Guia passo a passo'}</em></div></div>
     <div class="shortcut" data-act="go" data-to="socorros">${ic('sos')}<div><span>Primeiros socorros</span><br><em>Offline</em></div></div>
     <div class="shortcut" data-act="go" data-to="ferr/plano">${ic('route')}<div><span>Plano de saída</span><br><em>Avisar alguém antes de sair</em></div></div>
-    <div class="shortcut" data-act="go" data-to="identificar">${ic('mushroom')}<div><span>Identificar cogumelo</span><br><em>Chave offline</em></div></div>
     <div class="shortcut" data-act="go" data-to="conteudos">${ic('download')}<div><span>Mapas offline</span><br><em>Regiões descarregadas</em></div></div>
   </div>
   <div class="mt5 card"><div class="up">Última localização conhecida</div><div class="mt2 mono" data-live="last"></div></div>
@@ -5747,9 +5173,6 @@ const Mapui = {
       Map2.plan = Map2.plan || [];
     } else if (mode === 'regiao') {
       setTimeout(() => this.regionSheet(), 200);
-    } else if (mode === 'obs') {
-      Map2.layers.obs = true;
-      if (Map2.obs.length) Map2.fit(Map2.obs.filter(o => o.lat != null));
     } else if (!Map2._entered && (ST.fix || ST.lastFix)) {
       const p = ST.fix || ST.lastFix;
       Map2.follow = !!ST.fix;
@@ -5825,7 +5248,6 @@ const Mapui = {
       }
     };
     if (Map2.layers.wpts) Map2.wpts.forEach(o => test(o, 'wpt'));
-    if (Map2.layers.obs) Map2.obs.forEach(o => test(o, 'obs'));
     if (Map2.layers.peaks && Map2.z >= 11) Map2.peaks.forEach(o => test(o, 'peak'));
     if (Map2.layers.cam && Map2.z >= 11)
       Map2.camItems.forEach(o => {
@@ -5851,7 +5273,6 @@ const Mapui = {
       }
       return;
     }
-    if (m.kind === 'obs') return go('obs/' + m.o.id);
     this.pointSheet(m.o, m.kind);
   },
   longPress(ll) {
@@ -5956,7 +5377,7 @@ Object.assign(ACT, {
       <label class="mt4 f"><span>Mapa base</span><select data-chg="tileSrc">${Object.entries(SOURCES)
         .map(([k, s]) => `<option value="${k}" ${Map2.src() === k ? 'selected' : ''}>${s.name}</option>`)
         .join('')}</select></label>
-      ${chk('trails', 'Trilhos guardados visíveis')}${chk('track', 'Percurso em gravação')}${chk('wpts', 'Pontos marcados')}${chk('obs', 'Observações')}${chk('peaks', 'Cumes (OpenStreetMap)')}${chk('ess', 'Locais de sobrevivência (água, abrigos, aldeias, bombeiros)')}${chk('cam', 'Caminhos de Santiago (traçado e alojamentos)')}${chk('start', 'Ponto de partida')}
+      ${chk('trails', 'Trilhos guardados visíveis')}${chk('track', 'Percurso em gravação')}${chk('wpts', 'Pontos marcados')}${chk('peaks', 'Cumes (OpenStreetMap)')}${chk('ess', 'Locais de sobrevivência (água, abrigos, aldeias, bombeiros)')}${chk('cam', 'Caminhos de Santiago (traçado e alojamentos)')}${chk('start', 'Ponto de partida')}
       <label class="switch"><span>Linha de regresso à partida</span><input type="checkbox" data-chg="backLine" ${Map2.backLine ? 'checked' : ''}></label>
       ${trails.length ? `<div class="sec"><h3>Trilhos no mapa</h3></div>${trails.map(t => `<label class="switch"><span>${esc(t.name)}</span><input type="checkbox" data-chg="showTrail" data-id="${t.id}" ${shown.includes(t.id) ? 'checked' : ''}></label>`).join('')}` : ''}
       <div class="mt6 btns"><button class="btn pri" data-act="regOpen">${ic('download')}Descarregar esta região</button><button class="btn" data-act="planStart">${ic('route')}Planear percurso</button><button class="btn" data-act="go" data-to="conteudos">${ic('db')}Gerir mapas</button></div>`);
@@ -6634,9 +6055,8 @@ ROUTES.importar = async () => {
     <button class="mt4 btn blk" data-act="go" data-to="trilhos">Ver trilhos</button>`;
 };
 
-/* ---- 51-nature-screens.js ---- */
-/* ===== NATUREZA ===== */
-const SEASONS = { primavera: [3, 4, 5], verao: [6, 7, 8], outono: [9, 10, 11], inverno: [12, 1, 2] };
+/* ---- 51-refs-ui.js ---- */
+/* ===== auxiliares partilhados: meses, normalização e fotografias de referência ===== */
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const norm = s =>
   String(s || '')
@@ -6644,137 +6064,6 @@ const norm = s =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '');
 
-ROUTES.natureza = async () => {
-  const counts = {};
-  for (const n of NATURE) counts[n.cat] = (counts[n.cat] || 0) + 1;
-  const nrefs = await DB.count('refs');
-  return `<div class="ph"><h1 style="flex:1">Natureza</h1></div>
-    <input type="search" placeholder="Pesquisar espécies, rochas, ecossistemas" data-inp="natQ" id="natQ">
-    <div id="natRes"></div>
-    <div class="mt5 shortcuts">
-      <div class="shortcut" data-act="go" data-to="plantas">${ic('leaf')}<div><span>Plantas comestíveis</span><br><em>e as tóxicas a evitar</em></div></div>
-      <div class="shortcut go" data-act="go" data-to="cogumelos">${ic('mushroom')}<div><span>Guia de cogumelos</span><br><em>${FUNGI.length} espécies, offline</em></div></div>
-      <div class="shortcut" data-act="go" data-to="identificar">${ic('search')}<div><span>Identificar cogumelo</span><br><em>Chave por características</em></div></div>
-      <div class="shortcut" data-act="go" data-to="observacoes">${ic('camera')}<div><span>Observações</span><br><em>A minha coleção</em></div></div>
-      <div class="shortcut" data-act="go" data-to="mapa/obs">${ic('map')}<div><span>Mapa das descobertas</span><br><em>Todas as observações</em></div></div>
-    </div>
-    <div class="sec"><h2>Enciclopédia</h2><span class="tiny mut">${NATURE.length} entradas</span></div>
-    <div class="list">${Object.entries(NCATS)
-      .map(
-        ([k, [l, icn]]) =>
-          `<div class="item" data-act="go" data-to="enccat/${k}"><div class="ic">${ic(icn)}</div><div class="tx"><b>${l}</b><span>${counts[k] || 0} entradas</span></div><span class="chev">${ic('chev', 'style="width:18px"')}</span></div>`
-      )
-      .join('')}</div>
-    <p class="mt6 tiny dim">Textos escritos para esta aplicação a partir de guias de campo e literatura científica. Fotografias de referência e resumos da Wikipedia (CC BY-SA) e Wikimedia Commons podem ser descarregados em Conteúdos (${nrefs} descarregados).</p>`;
-};
-ACT.natQ = el => {
-  const q = norm(el.value.trim()),
-    out = $('#natRes');
-  if (!q) {
-    out.innerHTML = '';
-    return;
-  }
-  const f = FUNGI.filter(x => norm(x.nc + ' ' + x.alt.join(' ') + ' ' + x.sci).includes(q)).map(x => ({
-    to: 'cogumelo/' + x.id,
-    n: x.nc,
-    s: x.sci,
-    icn: 'mushroom',
-    tag: dangerTag(x)
-  }));
-  const n = NATURE.filter(x => norm(x.nc + ' ' + x.sci).includes(q)).map(x => ({
-    to: 'enc/' + x.id,
-    n: x.nc,
-    s: x.sci || NCATS[x.cat][0],
-    icn: NCATS[x.cat][1],
-    tag: ''
-  }));
-  const r = f.concat(n).slice(0, 30);
-  out.innerHTML = `<div class="mt4 list">${r.map(x => `<div class="item" data-act="go" data-to="${x.to}"><div class="ic">${ic(x.icn)}</div><div class="tx"><b>${esc(x.n)}</b><span><i>${esc(x.s)}</i></span></div>${x.tag}</div>`).join('') || '<div class="empty">Sem resultados</div>'}</div>`;
-};
-
-/* ----- lista de cogumelos ----- */
-const FF = JSON.parse(sessionStorage.getItem('wt.ff') || '{}');
-const FF_DEF = {
-  ed: [
-    ['comestivel', 'Comestível'],
-    ['nao-comestivel', 'Não comestível'],
-    ['venenoso', 'Venenoso'],
-    ['alto', 'Altamente tóxico']
-  ],
-  him: [
-    ['laminas', 'Lâminas'],
-    ['poros', 'Poros'],
-    ['pregas', 'Pregas'],
-    ['aculeos', 'Espinhos'],
-    ['outro', 'Outros']
-  ],
-  cor: KEY_Q.find(q => q.k === 'cor').o,
-  hab: KEY_Q.find(q => q.k === 'hab').o.concat([['madeira', 'Madeira']]),
-  est: [
-    ['primavera', 'Primavera'],
-    ['verao', 'Verão'],
-    ['outono', 'Outono'],
-    ['inverno', 'Inverno'],
-    ['agora', 'Este mês']
-  ]
-};
-function fungiFiltered() {
-  const m = new Date().getMonth() + 1,
-    q = norm(FF.q || '');
-  return FUNGI.filter(
-    f =>
-      (!q || norm(f.nc + ' ' + f.alt.join(' ') + ' ' + f.sci).includes(q)) &&
-      (!FF.ed ||
-        (FF.ed === 'venenoso'
-          ? ['toxico', 'suspeito', 'mortal'].includes(f.ed)
-          : FF.ed === 'alto'
-            ? f.danger >= 4
-            : f.ed === FF.ed)) &&
-      (!FF.him || f.him === FF.him) &&
-      (!FF.cor || f.cores.includes(FF.cor)) &&
-      (!FF.hab || f.habitats.includes(FF.hab)) &&
-      (!FF.est || (FF.est === 'agora' ? f.meses.includes(m) : SEASONS[FF.est].some(x => f.meses.includes(x))))
-  );
-}
-ROUTES.cogumelos = async () => {
-  const list = fungiFiltered().sort((a, b) => b.danger - a.danger || a.nc.localeCompare(b.nc));
-  const refs = new Set(await DB.keys('refs'));
-  const chips = (k, lab) =>
-    `<div class="m0 mt4 mb1 up">${lab}</div><div class="chips wrap">${FF_DEF[k].map(([v, l]) => `<button class="chip ${FF[k] === v ? 'on' : ''}" data-act="ff" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
-  const nf = ['ed', 'him', 'cor', 'hab', 'est'].filter(k => FF[k]).length;
-  return `${pageHead('Guia de cogumelos', FUNGI.length + ' espécies de Portugal e Europa ocidental')}
-    ${SAFETY}
-    <input type="search" placeholder="Nome comum ou científico" value="${esc(FF.q || '')}" data-chg="ffq">
-    <details class="card tight" style="margin-top:var(--s4)" ${nf ? 'open' : ''}><summary class="g3" style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">${ic('filter', 'style="width:18px"')} Filtros${nf ? ` (${nf})` : ''}</summary>
-      ${nf ? '<div class="mt3 chips wrap"><button class="chip" data-act="ffClear">Limpar filtros</button></div>' : ''}
-      ${chips('ed', 'Comestibilidade')}${chips('him', 'Tipo')}${chips('cor', 'Cor')}${chips('hab', 'Habitat')}${chips('est', 'Estação do ano')}
-    </details>
-    <div class="sec"><h2>${list.length} espécies</h2></div>
-    <div class="list">${list.map(f => `<div class="item" data-act="go" data-to="cogumelo/${f.id}"><div class="ic" style="background:var(--paper)">${refs.has(f.id) ? `<img data-ref="${f.id}" alt="">` : mushroomSVG(f).replace('width:110px', 'width:40px')}</div><div class="tx"><b>${esc(f.nc)}</b><span><i>${esc(f.sci)}</i></span></div>${dangerTag(f)}</div>`).join('') || '<div class="empty">Nenhuma espécie corresponde aos filtros.</div>'}</div>`;
-};
-Object.assign(ACT, {
-  ff: el => {
-    const k = el.dataset.k;
-    FF[k] = FF[k] === el.dataset.v ? '' : el.dataset.v;
-    sessionStorage.setItem('wt.ff', JSON.stringify(FF));
-    rerender();
-  },
-  ffq: el => {
-    FF.q = el.value;
-    sessionStorage.setItem('wt.ff', JSON.stringify(FF));
-    rerender();
-  },
-  ffClear: () => {
-    for (const k of Object.keys(FF)) if (k !== 'q') delete FF[k];
-    sessionStorage.setItem('wt.ff', JSON.stringify(FF));
-    rerender();
-  }
-});
-
-/* ----- ficha de espécie ----- */
-function monthBar(ms) {
-  return `<div class="g1 mt2" style="display:grid;grid-template-columns:repeat(12,1fr)">${MONTHS.map((m, i) => `<div style="text-align:center"><div style="height:16px;border-radius:var(--r-xs);background:${ms.includes(i + 1) ? 'var(--moss)' : 'var(--bg2)'};border:1px solid var(--line)"></div><div class="tiny mut">${m[0].toUpperCase()}</div></div>`).join('')}</div>`;
-}
 function refBlock(ref) {
   if (!ref) return '';
   const old =
@@ -6796,52 +6085,6 @@ function refCard(id, ref, alt) {
       : '')
   );
 }
-ROUTES.cogumelo = async id => {
-  const f = FUNGI_BY_ID[id];
-  if (!f) return `${pageHead('Espécie')}<div class="empty">Espécie não encontrada.</div>`;
-  const ref = await DB.get('refs', id);
-  const obs = (await DB.all('observations')).filter(o => o.species === id && o.photo);
-  const sem = f.sem.map(s => FUNGI_BY_ID[s]).filter(Boolean);
-  const edText =
-    f.ed === 'comestivel'
-      ? 'Considerado comestível na literatura micológica, <b>apenas</b> após identificação presencial e segura do exemplar inteiro por um especialista. Pode ter confusões perigosas (ver abaixo).'
-      : f.ed === 'nao-comestivel'
-        ? 'Não comestível.'
-        : f.ed === 'suspeito'
-          ? 'Tóxico ou suspeito. Não consumir.'
-          : f.ed === 'toxico'
-            ? '<b>Tóxico. Não consumir.</b>'
-            : '<b>MORTAL. Não consumir nem misturar com outros cogumelos colhidos.</b>';
-  const sec = (t, b) => (b ? `<dt>${t}</dt><dd>${b}</dd>` : '');
-  return `${pageHead(f.nc, `<i>${esc(f.sci)}</i> · ${esc(f.fam)}`)}
-    <div class="mb4 row">${dangerTag(f)}<span class="tag">Perigo ${f.danger}/5</span>${f.alt.length ? `<span class="small mut">Também: ${esc(f.alt.join(', '))}</span>` : ''}</div>
-    ${f.danger >= 4 ? `<div class="banner bad">${ic('alert')}<div><b>${f.ed === 'mortal' ? 'Espécie mortal.' : 'Espécie muito tóxica.'}</b> ${esc(f.nota || '')}</div></div>` : ''}
-    ${SAFETY}
-    <div class="card"><div class="up">Fotografias de referência</div>
-      <div class="m0 mt3 mb4 banner bad">${ic('alert')}<div><b>Uma fotografia não confirma a espécie nem se é comestível.</b> Serve só para comparar. Só um micólogo, com o exemplar inteiro na mão, pode confirmar.</div></div>
-      ${refGallery(id, ref, f.nc) || refMissing(id)}
-      ${ref && !Refs.complete(ref) && ST.online ? `<button class="mt3 btn sm" data-act="refGet" data-id="${id}">${ic('download')}Atualizar para 3 fotografias com créditos</button>` : ''}
-      <div class="mt4 row" style="align-items:flex-start"><div style="flex:0 0 auto;background:var(--paper);border-radius:var(--r-lg);padding:var(--s3)">${mushroomSVG(f)}<div class="tiny" style="color:var(--paper-ink);text-align:center">esquema</div></div><p class="m0 small mut">Esquema das partes a observar: chapéu, ${{ laminas: 'lâminas', poros: 'poros', pregas: 'pregas', aculeos: 'acúleos', outro: 'himénio' }[f.him]}, pé${f.tr.anel === 'sim' ? ', anel' : ''}${f.tr.volva === 'sim' ? ' e volva na base (escave para a ver)' : ' e base'}.</p></div>
-    ${obs.length ? `<div class="mt5 up">As minhas fotografias</div><div class="mt2 thumbs">${obs.map(o => `<img data-blob="${o.photo}" alt="" data-act="go" data-to="obs/${o.id}">`).join('')}</div>` : ''}
-    ${refBlock(ref)}</div>
-    <div class="card"><div class="up">Características de identificação</div><ul class="m0 mt3 pl8">${f.ident.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
-    <div class="card"><dl class="dl">
-      ${sec('Chapéu', esc(f.chapeu))}${sec('Pé', esc(f.pe))}${sec({ laminas: 'Lâminas', poros: 'Poros', pregas: 'Pregas', aculeos: 'Acúleos', outro: 'Himénio' }[f.him], esc(f.himen))}
-      ${sec('Carne', esc(f.carne))}${sec('Textura', esc(f.textura))}${sec('Esporada', esc(f.esporada))}${sec('Cores', f.cores.map(c => `<span class="tag">${c}</span>`).join(' '))}
-    </dl></div>
-    <div class="card"><dl class="dl">${sec('Habitat', esc(f.habitat))}${sec('Floresta', esc(f.floresta))}${sec('Distribuição', esc(f.distrib))}${sec('Época', esc(f.epoca))}</dl>${monthBar(f.meses)}</div>
-    <div class="card" style="border-color:${f.danger >= 3 ? 'var(--danger)' : 'var(--line)'}"><div class="up ${f.danger >= 3 ? 'bad' : ''}">Comestibilidade e toxicidade</div>
-      <p class="m0 mt2 mb2">${edText}</p>
-      <dl class="dl">${sec('Toxinas', esc(f.toxinas))}${f.sind ? sec('Sintomas', esc(SINDROMES[f.sind])) : ''}${sec('Grau de perigo', f.danger + ' em 5')}</dl>
-      ${f.sind ? `<div class="m0 mt4 banner bad">${ic('phone')}<div>Suspeita de ingestão: ligue <b>112</b> ou o CIAV <b>800 250 250</b>. Guarde restos do cogumelo para identificação. Não espere pelos sintomas.</div></div>` : ''}
-    </div>
-    <div class="card"><div class="up">Espécies semelhantes</div>
-      ${sem.length ? `<div class="mt3 list">${sem.map(s => `<div class="item" data-act="go" data-to="cogumelo/${s.id}"><div class="ic">${ic('mushroom')}</div><div class="tx"><b>${esc(s.nc)}</b><span><i>${esc(s.sci)}</i></span></div>${dangerTag(s)}</div>`).join('')}</div>` : ''}
-      <p class="m0 mt4"><b>Possíveis confusões:</b> ${esc(f.confusoes)}</p>
-    </div>
-    <div class="card"><div class="up">Fontes</div><ol class="m0 mt3 pl8 small">${f.fontes.map(i => `<li>${esc(FONTES[i])}</li>`).join('')}</ol></div>
-    <button class="btn pri blk" data-act="obsNew" data-cat="cogumelo" data-sp="${f.id}">${ic('camera')}Registar observação desta espécie</button>`;
-};
 ACT.refGet = async el => {
   el.disabled = true;
   el.textContent = 'A descarregar...';
@@ -6855,181 +6098,11 @@ ACT.refGet = async el => {
   }
 };
 
-/* ----- identificação ----- */
-const KEYANS = JSON.parse(sessionStorage.getItem('wt.key') || '{"cor":[]}');
-function saveKey() {
-  sessionStorage.setItem('wt.key', JSON.stringify(KEYANS));
-}
-ROUTES.identificar = async () => {
-  const n = Object.entries(KEYANS).filter(
-    ([k, v]) => !['photo', 'useMonth'].includes(k) && (Array.isArray(v) ? v.length : v)
-  ).length;
-  return `${pageHead('Identificar cogumelo', 'Chave por características, offline')}
-    ${SAFETY}
-    <div class="card"><div class="up">1. Fotografia (opcional)</div>
-      ${KEYANS.photo ? `<img data-blob="${KEYANS.photo}" class="mt3 photo" style="max-height:240px" alt="">` : ''}
-      <div class="mt3 btns"><button class="btn" data-act="keyPhoto">${ic('camera')}${KEYANS.photo ? 'Trocar' : 'Fotografar'}</button></div>
-      <p class="m0 mt3 tiny mut">A identificação automática por inteligência artificial ainda não está disponível: não existe um modelo validado que funcione offline. A fotografia fica guardada com a observação para mostrar a um especialista. Fotografe de lado, por baixo do chapéu e a base do pé.</p>
-    </div>
-    <div class="card"><div class="up">2. Características observadas</div><p class="m0 mt1 tiny mut">Responda só ao que tem a certeza. Escave e retire o pé inteiro para ver a base.</p>
-      ${KEY_Q.map(
-        q =>
-          `<div class="mt5"><div class="mb2" style="font-weight:700;font-size:.92em">${esc(q.q)}</div><div class="chips wrap">${q.o
-            .map(([v, l]) => {
-              const on = q.multi ? (KEYANS[q.k] || []).includes(v) : KEYANS[q.k] === v;
-              return `<button class="chip ${on ? 'on' : ''}" data-act="keySet" data-k="${q.k}" data-v="${v}">${l}</button>`;
-            })
-            .join('')}</div></div>`
-      ).join('')}
-      <label class="mt4 switch"><span>Considerar a época (mês atual)</span><input type="checkbox" data-chg="keyMonth" ${KEYANS.useMonth ? 'checked' : ''}></label>
-      <div class="mt5 btns"><button class="btn" data-act="keyReset">Recomeçar</button></div>
-    </div>
-    <div id="keyRes">${keyResults(n)}</div>`;
-};
-function keyResults(n) {
-  if (n < 2) return '<div class="empty">Indique pelo menos 2 características para ver correspondências.</div>';
-  const res = keyMatch(KEYANS),
-    top = res.slice(0, 6),
-    gap = top[0].score - (top[1]?.score || 0);
-  let unc, ucls;
-  if (n < 5 || top[0].score < 0.7) {
-    unc = 'Muito elevada';
-    ucls = 'bad';
-  } else if (gap < 0.12 || top[0].score < 0.9) {
-    unc = 'Elevada';
-    ucls = 'warn';
-  } else {
-    unc = 'Moderada';
-    ucls = 'warn';
-  }
-  const dangerIds = new Set();
-  for (const r of top) {
-    for (const s of r.f.sem) if (FUNGI_BY_ID[s]?.danger >= 4) dangerIds.add(s);
-    if (r.f.danger >= 4) dangerIds.add(r.f.id);
-  }
-  if (KEYANS.him === 'laminas' && (KEYANS.cor || []).some(c => ['branco', 'creme', 'verde', 'amarelo'].includes(c)))
-    DEADLY_WHITE.forEach(d => dangerIds.add(d));
-  res.filter(r => r.f.danger >= 4 && r.score >= 0.5).forEach(r => dangerIds.add(r.f.id));
-  const dangers = [...dangerIds].map(i => FUNGI_BY_ID[i]).sort((a, b) => b.danger - a.danger);
-  return `<div class="card" style="border-color:var(--warn)"><div class="row"><div style="flex:1"><div class="up">Grau de incerteza</div><div class="big ${ucls}" style="font-size:1.7em">${unc}</div></div>${ring(top[0].score, Math.round(top[0].score * 100) + '%', 'melhor coincidência', top[0].score > 0.85 ? 'var(--moss2)' : 'var(--warn)')}</div>
-    <p class="m0 mt2 small mut">A chave compara ${n} características com ${FUNGI.length} espécies do guia. Muitas espécies existentes em Portugal não estão neste guia: a espécie verdadeira pode não constar da lista. Incerteza nunca é "nenhuma".</p></div>
-    <div class="sec"><h2>Possíveis correspondências</h2></div>
-    <div class="list">${top
-      .map(
-        r => `<div class="m0 card tight"><div class="row" data-act="go" data-to="cogumelo/${r.f.id}" style="cursor:pointer"><div style="flex:1;min-width:0"><b>${esc(r.f.nc)}</b> <i class="small mut">${esc(r.f.sci)}</i></div>${dangerTag(r.f)}</div>
-      <div class="m0 mt3 mb3 score"><i style="width:${Math.round(r.score * 100)}%;background:${r.f.danger >= 4 ? 'var(--danger)' : 'var(--moss)'}"></i></div>
-      <div class="small"><span class="ok">Coincide:</span> ${r.ok.map(esc).join('; ') || '--'}</div>
-      <div class="mt1 small"><span class="bad">Não coincide:</span> ${r.ko.map(esc).join('; ') || '--'}</div></div>`
-      )
-      .join('')}</div>
-    <div class="sec"><h2 class="bad">Espécies perigosas semelhantes</h2></div>
-    <div class="list">${dangers.map(f => `<div class="item" data-act="go" data-to="cogumelo/${f.id}" style="border-color:var(--d5-bg)"><div class="ic">${ic('alert')}</div><div class="tx"><b>${esc(f.nc)}</b><span>${esc(f.ident.slice(0, 2).join(' · '))}</span></div>${dangerTag(f)}</div>`).join('') || '<div class="empty">Nenhuma espécie mortal no guia com estas características. Isto não significa que o exemplar seja seguro.</div>'}</div>
-    <button class="mt6 btn pri blk" data-act="keySave">${ic('check')}Guardar como observação</button>`;
-}
-Object.assign(ACT, {
-  keySet: el => {
-    const k = el.dataset.k,
-      v = el.dataset.v,
-      q = KEY_Q.find(x => x.k === k);
-    if (q.multi) {
-      const a = (KEYANS[k] ||= []);
-      const i = a.indexOf(v);
-      i >= 0 ? a.splice(i, 1) : a.push(v);
-    } else KEYANS[k] = KEYANS[k] === v ? '' : v;
-    saveKey();
-    rerender();
-  },
-  keyMonth: el => {
-    KEYANS.useMonth = el.checked;
-    saveKey();
-    rerender();
-  },
-  keyReset: () => {
-    for (const k of Object.keys(KEYANS)) delete KEYANS[k];
-    KEYANS.cor = [];
-    saveKey();
-    rerender();
-  },
-  keyPhoto: async () => {
-    const f = await pickPhoto();
-    if (!f) return;
-    KEYANS.photo = await savePhoto(f);
-    saveKey();
-    rerender();
-  },
-  keySave: async () => {
-    const res = keyMatch(KEYANS).slice(0, 3);
-    const o = await newObservation('cogumelo');
-    o.photo = KEYANS.photo || null;
-    o.key = Object.assign({}, KEYANS);
-    delete o.key.photo;
-    o.candidates = res.map(r => ({ id: r.f.id, score: Math.round(r.score * 100) }));
-    o.title = 'Cogumelo (possível ' + res[0].f.nc + ')';
-    o.note =
-      'Identificação não confirmada. Candidatos: ' +
-      res.map(r => r.f.nc + ' ' + Math.round(r.score * 100) + '%').join(', ') +
-      '.';
-    await DB.put('observations', o);
-    for (const k of Object.keys(KEYANS)) delete KEYANS[k];
-    KEYANS.cor = [];
-    saveKey();
-    toast('Observação guardada');
-    go('obs/' + o.id);
-  }
-});
-
-/* ----- enciclopédia ----- */
-ROUTES.enccat = async cat => {
-  const [lab, icn] = NCATS[cat] || ['Enciclopédia', 'leaf'];
-  const list = NATURE.filter(n => n.cat === cat).sort((a, b) => a.nc.localeCompare(b.nc));
-  const refs = new Set(await DB.keys('refs'));
-  return `${pageHead(lab, list.length + ' entradas')}<div class="list">${list.map(n => `<div class="item" data-act="go" data-to="enc/${n.id}"><div class="ic">${refs.has(n.id) ? `<img data-ref="${n.id}" alt="">` : ic(icn)}</div><div class="tx"><b>${esc(n.nc)}</b><span><i>${esc(n.sci)}</i></span></div>${n.aviso ? `<span class="tag d3">aviso</span>` : ''}</div>`).join('')}</div>`;
-};
-ROUTES.enc = async id => {
-  const n = NATURE_BY_ID[id];
-  if (!n) return `${pageHead('Entrada')}<div class="empty">Não encontrado.</div>`;
-  const ref = await DB.get('refs', id);
-  const sec = (t, b) => (b ? `<dt>${t}</dt><dd>${esc(b)}</dd>` : '');
-  const obsCat = {
-    arvore: 'arvore',
-    arbusto: 'planta',
-    planta: 'planta',
-    flor: 'planta',
-    animal: 'animal',
-    ave: 'ave',
-    inseto: 'inseto',
-    vestigio: 'animal',
-    geologia: 'paisagem',
-    rocha: 'rocha',
-    ecossistema: 'paisagem',
-    floresta: 'paisagem'
-  }[n.cat];
-  return `${pageHead(n.nc, n.sci ? `<i>${esc(n.sci)}</i>` : NCATS[n.cat][0])}
-    ${n.aviso ? `<div class="banner bad">${ic('alert')}<div>${esc(n.aviso)}</div></div>` : ''}
-    <div class="card">${n.sci ? refCard(id, ref, n.nc) : ''}
-      <p class="m0 mt5">${esc(n.desc)}</p>${refBlock(ref)}</div>
-    <div class="card"><dl class="dl">${sec('Habitat', n.hab)}${sec('Distribuição', n.dist)}${sec('Época', n.epoca)}${sec('Curiosidade', n.curio)}</dl></div>
-    ${ref?.extract ? `<div class="card"><div class="up">Resumo da Wikipedia</div><p class="m0 mt2 small">${esc(ref.extract)}</p></div>` : ''}
-    <button class="btn pri blk" data-act="obsNew" data-cat="${obsCat}" data-enc="${id}">${ic('camera')}Registar observação</button>`;
-};
-
 /* ---- 52-journal.js ---- */
 /* ===== DIÁRIO ===== */
-const OBS_CATS = {
-  cogumelo: ['Cogumelo', 'mushroom'],
-  planta: ['Planta', 'leaf'],
-  arvore: ['Árvore', 'tree'],
-  animal: ['Animal', 'paw'],
-  ave: ['Ave', 'bird'],
-  inseto: ['Inseto', 'bug'],
-  rocha: ['Rocha', 'rock'],
-  paisagem: ['Paisagem', 'mountain'],
-  outro: ['Outro', 'eye']
-};
 async function allStats() {
   const tracks = (await DB.all('tracks')).filter(t => t.end);
-  const summits = await DB.all('summits'),
-    obs = await DB.all('observations');
+  const summits = await DB.all('summits');
   const s = {
     n: tracks.length,
     dist: 0,
@@ -7039,7 +6112,6 @@ async function allStats() {
     maxAlt: null,
     maxAltT: null,
     summits: summits.length,
-    obs: obs.length,
     longest: null
   };
   for (const t of tracks) {
@@ -7053,7 +6125,7 @@ async function allStats() {
     }
     if (!s.longest || t.dist > s.longest.dist) s.longest = t;
   }
-  return { s, tracks, summits, obs };
+  return { s, tracks, summits };
 }
 ROUTES.diario = async () => {
   const { s, tracks } = await allStats();
@@ -7066,7 +6138,7 @@ ROUTES.diario = async () => {
   }
   return `<div class="ph"><h1 style="flex:1">Diário de exploração</h1></div>
     <div class="card hero topo-bg"><div class="grid3">${kv('Caminhadas', '', s.n)}${kv('Distância', '', fmtDist(s.dist))}${kv('Subida', '', Math.round(s.gain) + '<small>m</small>')}${kv('Tempo', '', fmtDur(s.time))}${kv('Alt. máx.', '', s.maxAlt != null ? Math.round(s.maxAlt) + '<small>m</small>' : '--')}${kv('Cumes', '', s.summits)}</div>
-      <div class="mt4 btns"><button class="btn sm" data-act="go" data-to="estatisticas">${ic('calc')}Estatísticas</button><button class="btn sm" data-act="go" data-to="observacoes">${ic('camera')}Observações (${s.obs})</button><button class="btn sm" data-act="trkImport">${ic('upload')}Importar GPX</button></div></div>
+      <div class="mt4 btns"><button class="btn sm" data-act="go" data-to="estatisticas">${ic('calc')}Estatísticas</button><button class="btn sm" data-act="trkImport">${ic('upload')}Importar GPX</button></div></div>
     ${Rec.active ? `<div class="banner info">${ic('rec')}<div>Gravação em curso: aparece aqui quando terminar.</div></div>` : ''}
     ${
       tracks.length
@@ -7123,9 +6195,6 @@ ROUTES.aventura = async id => {
   if (!t) return `${pageHead('Aventura')}<div class="empty">Não encontrada.</div>`;
   const pts = await DB.trackPts(id);
   const prof = profFromPts(pts);
-  const obs = (await DB.all('observations')).filter(
-    o => o.track === id || (o.t >= t.start && o.t <= (t.end || Date.now()))
-  );
   const sums = (await DB.all('summits')).filter(
     s => s.track === id || (s.t >= t.start && s.t <= (t.end || Date.now()))
   );
@@ -7143,11 +6212,9 @@ ROUTES.aventura = async id => {
     <div class="card"><div class="up">Perfil de elevação</div>${prof.length > 1 ? elevChart(prof) : '<div class="empty">Sem altitudes registadas</div>'}<p class="m0 mt2 tiny dim">Altitude GPS${S.altOffset ? ' com correção de ' + S.altOffset + ' m' : ''}. O desnível usa um limiar de 6 m para filtrar ruído.</p></div>
     <div class="card"><div class="hd"><span class="up">Fotografias</span><button class="btn sm" data-act="advPhoto" data-id="${id}">${ic('camera')}Adicionar</button></div>
       ${t.photos?.length ? `<div class="thumbs">${t.photos.map(p => `<img data-blob="${p}" data-act="viewPhoto" data-id="${p}" alt="">`).join('')}</div>` : '<div class="tiny mut">Sem fotografias.</div>'}</div>
-    <div class="card"><div class="up">Cogumelos encontrados</div>
-      <div class="mt3 chips wrap">${(t.mushrooms || []).map(m => `<button class="chip on" data-act="advMush" data-id="${id}" data-m="${m}">${esc(FUNGI_BY_ID[m]?.nc || m)} ✕</button>`).join('')}<button class="chip" data-act="advMushAdd" data-id="${id}">+ Adicionar</button></div></div>
     <div class="card">${txt('notes', 'Notas', 'Condições do trilho, sensações, o que correu bem...')}${txt('animals', 'Animais observados', 'Ex.: corço junto ao ribeiro, grifos a planar')}${txt('plants', 'Plantas descobertas', 'Ex.: dedaleiras em flor')}${txt('pois', 'Pontos de interesse', 'Fontes, miradouros, ruínas...')}${txt('comments', 'Comentários pessoais', '')}<div class="tiny dim">Guardado automaticamente ao sair de cada campo.</div></div>
     <div class="card"><div class="hd"><span class="up">Montanhas conquistadas</span><button class="btn sm" data-act="go" data-to="montanha">${ic('flag')}Registar cume</button></div>${sums.length ? sums.map(s => `<div class="m0 mt2 mb2 row">${ic('flag', 'style="width:20px;color:var(--moss2)"')}<b>${esc(s.name)}</b><span class="mut small">${s.alt != null ? Math.round(s.alt) + ' m' : ''} · ${fmtClock(s.t)}</span></div>`).join('') : '<div class="tiny mut">Nenhum cume registado durante esta caminhada.</div>'}</div>
-    <div class="card"><div class="up">Observações e pontos</div>${obs.length || wpts.length ? `<div class="mt3 list">${obs.map(obsItem).join('')}${wpts.map(w => `<div class="item" data-act="go" data-to="mapa/pt/${w.lat}/${w.lon}"><div class="ic">${ic('pin')}</div><div class="tx"><b>${esc(w.name)}</b><span>${fmtClock(w.t)}</span></div></div>`).join('')}</div>` : '<div class="tiny mut">Sem observações durante esta caminhada.</div>'}</div>
+    <div class="card"><div class="up">Pontos marcados</div>${wpts.length ? `<div class="mt3 list">${wpts.map(w => `<div class="item" data-act="go" data-to="mapa/pt/${w.lat}/${w.lon}"><div class="ic">${ic('pin')}</div><div class="tx"><b>${esc(w.name)}</b><span>${fmtClock(w.t)}</span></div></div>`).join('')}</div>` : '<div class="tiny mut">Sem observações durante esta caminhada.</div>'}</div>
     <button class="btn dng blk" data-act="advDel" data-id="${id}">${ic('trash')}Eliminar aventura</button>`;
 };
 Object.assign(ACT, {
@@ -7171,28 +6238,6 @@ Object.assign(ACT, {
     const t = await DB.get('tracks', el.dataset.id);
     (t.photos ||= []).push(await savePhoto(f));
     await DB.put('tracks', t);
-    rerender();
-  },
-  advMush: async el => {
-    const t = await DB.get('tracks', el.dataset.id);
-    t.mushrooms = (t.mushrooms || []).filter(m => m !== el.dataset.m);
-    await DB.put('tracks', t);
-    rerender();
-  },
-  advMushAdd: el => {
-    modal(
-      `<h2>Cogumelo encontrado</h2><input type="search" placeholder="Pesquisar" data-inp="advMushQ" class="m0 mt4 mb4"><div class="list" id="amList">${FUNGI.map(f => `<div class="item" data-act="advMushPick" data-id="${el.dataset.id}" data-m="${f.id}" data-q="${esc(norm(f.nc + ' ' + f.sci))}"><div class="tx"><b>${esc(f.nc)}</b><span><i>${esc(f.sci)}</i></span></div>${dangerTag(f)}</div>`).join('')}</div>`
-    );
-  },
-  advMushQ: el => {
-    const q = norm(el.value);
-    $$('#amList .item').forEach(i => (i.style.display = i.dataset.q.includes(q) ? '' : 'none'));
-  },
-  advMushPick: async el => {
-    const t = await DB.get('tracks', el.dataset.id);
-    t.mushrooms = [...new Set([...(t.mushrooms || []), el.dataset.m])];
-    await DB.put('tracks', t);
-    closeModal();
     rerender();
   },
   advGpx: async el => {
@@ -7257,7 +6302,7 @@ ROUTES.estatisticas = async () => {
     return `<svg class="chart" viewBox="0 0 360 120">${m.map((v, i) => `<rect x="${i * 30 + 4}" y="${100 - (v / mx) * 90}" width="22" height="${(v / mx) * 90}" rx="4" fill="var(--moss)"/><text x="${i * 30 + 15}" y="115" font-size="10" text-anchor="middle" fill="var(--mut)">${MONTHS[i][0].toUpperCase()}</text>`).join('')}</svg>`;
   };
   return `${pageHead('Estatísticas acumuladas')}
-    <div class="card hero"><div class="grid3">${kv('Caminhadas', '', s.n)}${kv('Distância', '', fmtDist(s.dist))}${kv('Subida', '', Math.round(s.gain) + '<small>m</small>')}${kv('Tempo total', '', fmtDur(s.time))}${kv('Em movim.', '', fmtDur(s.moving))}${kv('Média', '', s.moving ? fmtNum((s.dist / s.moving) * 3600, 1) + '<small>km/h</small>' : '--')}${kv('Cumes', '', s.summits)}${kv('Observações', '', s.obs)}${kv('Alt. máx.', '', s.maxAlt != null ? Math.round(s.maxAlt) + '<small>m</small>' : '--')}</div></div>
+    <div class="card hero"><div class="grid3">${kv('Caminhadas', '', s.n)}${kv('Distância', '', fmtDist(s.dist))}${kv('Subida', '', Math.round(s.gain) + '<small>m</small>')}${kv('Tempo total', '', fmtDur(s.time))}${kv('Em movim.', '', fmtDur(s.moving))}${kv('Média', '', s.moving ? fmtNum((s.dist / s.moving) * 3600, 1) + '<small>km/h</small>' : '--')}${kv('Cumes', '', s.summits)}${kv('Alt. máx.', '', s.maxAlt != null ? Math.round(s.maxAlt) + '<small>m</small>' : '--')}</div></div>
     ${s.longest ? `<div class="card"><div class="up">Recordes</div><div class="mt3 list"><div class="item" data-act="go" data-to="aventura/${s.longest.id}"><div class="ic">${ic('route')}</div><div class="tx"><b>Mais longa: ${fmtDist(s.longest.dist)}</b><span>${esc(s.longest.name)}</span></div></div>${s.maxAltT ? `<div class="item" data-act="go" data-to="aventura/${s.maxAltT.id}"><div class="ic">${ic('mountain')}</div><div class="tx"><b>Maior altitude: ${Math.round(s.maxAlt)} m</b><span>${esc(s.maxAltT.name)}</span></div></div>` : ''}</div></div>` : ''}
     ${
       Object.entries(years)
@@ -7279,152 +6324,6 @@ ROUTES.estatisticas = async () => {
         : ''
     }`;
 };
-
-/* ===== OBSERVAÇÕES ===== */
-async function newObservation(cat) {
-  const f = ST.fix && GPS.age() < 120000 ? ST.fix : null,
-    lf = !f && ST.lastFix ? ST.lastFix : null,
-    p = f || lf;
-  return {
-    id: 'obs_' + uid(),
-    cat,
-    t: Date.now(),
-    title: OBS_CATS[cat]?.[0] || 'Observação',
-    note: '',
-    photo: null,
-    photos: [],
-    lat: p?.lat ?? null,
-    lon: p?.lon ?? null,
-    alt: p?.alt ?? null,
-    acc: p ? Math.round(p.acc) : null,
-    posAge: p ? Date.now() - p.t : null,
-    posStale: !f && !!lf,
-    track: Rec.active ? Rec.track.id : null,
-    species: null,
-    enc: null,
-    confirmed: false
-  };
-}
-function obsItem(o) {
-  const [lab, icn] = OBS_CATS[o.cat] || OBS_CATS.outro;
-  return `<div class="item" data-act="go" data-to="obs/${o.id}"><div class="ic">${o.photo ? `<img data-blob="${o.photo}" alt="">` : ic(icn)}</div><div class="tx"><b>${esc(o.title)}</b><span>${lab} · ${fmtDate(o.t, true)}${o.lat == null ? ' · sem GPS' : ''}</span></div></div>`;
-}
-const OF = { cat: sessionStorage.getItem('wt.of') || '' };
-ROUTES.observacoes = async () => {
-  const all = (await DB.all('observations')).sort((a, b) => b.t - a.t);
-  const list = OF.cat ? all.filter(o => o.cat === OF.cat) : all;
-  return `${pageHead('Observações', all.length + ' descobertas guardadas')}
-    <div class="mb4 btns"><button class="btn pri" data-act="obsNew" data-cat="${OF.cat || 'outro'}">${ic('camera')}Nova observação</button><button class="btn" data-act="go" data-to="mapa/obs">${ic('map')}Mapa</button></div>
-    <div class="chips wrap"><button class="chip ${!OF.cat ? 'on' : ''}" data-act="of" data-v="">Todas</button>${Object.entries(
-      OBS_CATS
-    )
-      .map(
-        ([k, [l]]) =>
-          `<button class="chip ${OF.cat === k ? 'on' : ''}" data-act="of" data-v="${k}">${l} (${all.filter(o => o.cat === k).length})</button>`
-      )
-      .join('')}</div>
-    <div class="mt4 list">${list.map(obsItem).join('') || '<div class="empty">Sem observações nesta categoria.</div>'}</div>`;
-};
-Object.assign(ACT, {
-  of: el => {
-    OF.cat = el.dataset.v;
-    sessionStorage.setItem('wt.of', OF.cat);
-    rerender();
-  },
-  obsNew: async el => {
-    const cat = el.dataset.cat || 'outro';
-    const o = await newObservation(cat);
-    if (el.dataset.sp) {
-      o.species = el.dataset.sp;
-      o.title = FUNGI_BY_ID[o.species].nc + ' (não confirmado)';
-    }
-    if (el.dataset.enc) {
-      o.enc = el.dataset.enc;
-      o.title = NATURE_BY_ID[o.enc].nc;
-    }
-    const f = await pickPhoto();
-    if (f) o.photo = await savePhoto(f);
-    await DB.put('observations', o);
-    toast(o.lat != null ? 'Observação guardada com posição' : 'Observação guardada (sem posição GPS)');
-    go('obs/' + o.id);
-  }
-});
-ROUTES.obs = async id => {
-  const o = await DB.get('observations', id);
-  if (!o) return `${pageHead('Observação')}<div class="empty">Não encontrada.</div>`;
-  const sp = o.species ? FUNGI_BY_ID[o.species] : null,
-    en = o.enc ? NATURE_BY_ID[o.enc] : null;
-  return `${pageHead(o.title, fmtDate(o.t, true), `<button class="back" data-act="obsRename" data-id="${id}" aria-label="Renomear">${ic('edit')}</button>`)}
-    ${o.photo ? `<img data-blob="${o.photo}" class="photo" alt="" data-act="viewPhoto" data-id="${o.photo}">` : `<div class="empty">Sem fotografia</div>`}
-    ${(o.photos || []).length ? `<div class="mt2 thumbs">${o.photos.map(p => `<img data-blob="${p}" data-act="viewPhoto" data-id="${p}" alt="">`).join('')}</div>` : ''}
-    <div class="m0 mt4 mb4 btns"><button class="btn sm" data-act="obsPhoto" data-id="${id}">${ic('camera')}Mais fotografias</button>${o.lat != null ? `<button class="btn sm" data-act="go" data-to="mapa/pt/${o.lat}/${o.lon}">${ic('map')}No mapa</button>` : ''}</div>
-    <div class="card"><dl class="dl">
-      <dt>Categoria</dt><dd><select data-chg="obsCat" data-id="${id}" style="min-height:40px">${Object.entries(OBS_CATS)
-        .map(([k, [l]]) => `<option value="${k}" ${o.cat === k ? 'selected' : ''}>${l}</option>`)
-        .join('')}</select></dd>
-      <dt>Data</dt><dd>${fmtDate(o.t, true)}</dd>
-      <dt>Posição</dt><dd>${o.lat != null ? `<span class="mono">${Coord.fmt(o.lat, o.lon)}</span><br><span class="tiny mut">±${o.acc} m${o.alt != null ? ' · ' + Math.round(o.alt) + ' m alt.' : ''}${o.posStale ? ' · última posição conhecida, ' + fmtDur(o.posAge) + ' antes' : ''}</span>` : '<span class="mut">GPS indisponível no momento do registo</span>'}</dd>
-      ${sp ? `<dt>Espécie</dt><dd><a href="#/cogumelo/${sp.id}">${esc(sp.nc)}</a> ${dangerTag(sp)}<br><span class="tiny ${o.confirmed ? 'ok' : 'warn'}">${o.confirmed ? 'Confirmado por especialista (indicado pelo utilizador)' : 'Não confirmado'}</span></dd>` : ''}
-      ${en ? `<dt>Entrada</dt><dd><a href="#/enc/${en.id}">${esc(en.nc)}</a></dd>` : ''}
-    </dl></div>
-    ${o.candidates ? `<div class="card"><div class="up">Candidatos da chave de identificação</div>${o.candidates.map(c => `<div class="m0 mt2 mb2 row"><a href="#/cogumelo/${c.id}" style="flex:1">${esc(FUNGI_BY_ID[c.id]?.nc || c.id)}</a><span class="mono small">${c.score}%</span>${FUNGI_BY_ID[c.id] ? dangerTag(FUNGI_BY_ID[c.id]) : ''}</div>`).join('')}<div class="mt3 btns">${!o.confirmed ? `<button class="btn sm" data-act="obsConfirm" data-id="${id}">Marcar como confirmado por especialista</button>` : ''}</div></div>` : ''}
-    ${o.cat === 'cogumelo' ? SAFETY : ''}
-    <div class="card"><label class="f"><span>Notas</span><textarea data-chg="obsNote" data-id="${id}">${esc(o.note || '')}</textarea></label></div>
-    <button class="btn dng blk" data-act="obsDel" data-id="${id}">${ic('trash')}Eliminar observação</button>`;
-};
-Object.assign(ACT, {
-  obsNote: async el => {
-    const o = await DB.get('observations', el.dataset.id);
-    o.note = el.value;
-    await DB.put('observations', o);
-    toast('Guardado', 1200);
-  },
-  obsCat: async el => {
-    const o = await DB.get('observations', el.dataset.id);
-    o.cat = el.value;
-    await DB.put('observations', o);
-  },
-  obsRename: async el => {
-    const o = await DB.get('observations', el.dataset.id);
-    const n = await promptBox('Título', o.title);
-    if (!n) return;
-    o.title = n;
-    await DB.put('observations', o);
-    rerender();
-  },
-  obsPhoto: async el => {
-    const f = await pickPhoto();
-    if (!f) return;
-    const o = await DB.get('observations', el.dataset.id);
-    const id = await savePhoto(f);
-    if (!o.photo) o.photo = id;
-    else (o.photos ||= []).push(id);
-    await DB.put('observations', o);
-    rerender();
-  },
-  obsConfirm: async el => {
-    const o = await DB.get('observations', el.dataset.id);
-    modal(
-      `<h2>Qual a espécie confirmada?</h2><p class="small mut">Use apenas se um micólogo examinou o exemplar presencialmente.</p><div class="list">${(o.candidates || []).map(c => `<div class="item" data-act="obsConfirmPick" data-id="${o.id}" data-sp="${c.id}"><div class="tx"><b>${esc(FUNGI_BY_ID[c.id]?.nc)}</b></div></div>`).join('')}</div>`
-    );
-  },
-  obsConfirmPick: async el => {
-    const o = await DB.get('observations', el.dataset.id);
-    o.species = el.dataset.sp;
-    o.confirmed = true;
-    o.title = FUNGI_BY_ID[o.species].nc;
-    await DB.put('observations', o);
-    closeModal();
-    rerender();
-  },
-  obsDel: async el => {
-    if (!(await confirmBox('Eliminar esta observação?', 'Eliminar', true))) return;
-    const o = await DB.get('observations', el.dataset.id);
-    for (const p of [o.photo, ...(o.photos || [])].filter(Boolean)) await DB.del('blobs', p);
-    await DB.del('observations', o.id);
-    go('observacoes');
-  }
-});
 
 /* ---- 53-tools.js ---- */
 /* ===== FERRAMENTAS ===== */
@@ -8495,7 +7394,6 @@ ROUTES.conteudos = async () => {
     rs = await Refs.stats(),
     peaks = await KV.get('peaks');
   const tracks = await DB.count('tracks'),
-    obs = await DB.count('observations'),
     blobs = await DB.count('blobs');
   const stale = r => r.updated && Date.now() - r.updated > 180 * 86400000;
   return `${pageHead('Conteúdos offline', 'Tudo o que está guardado neste dispositivo')}
@@ -8520,29 +7418,27 @@ ROUTES.conteudos = async () => {
     <div class="sec"><h2>Dados</h2></div>
     <div class="list">
       <div class="item" data-act="go" data-to="trilhos"><div class="ic">${ic('trail')}</div><div class="tx"><b>Trilhos</b><span>${trails.length} guardados, ${trails.filter(t => t.profile).length} com perfil de elevação</span></div></div>
-      <div class="item" data-act="go" data-to="cogumelos"><div class="ic">${ic('mushroom')}</div><div class="tx"><b>Enciclopédia de cogumelos</b><span>${FUNGI.length} espécies incluídas no ficheiro · versão ${DATA_VERSION}</span></div><span class="tag d1">instalado</span></div>
-      <div class="item" data-act="go" data-to="natureza"><div class="ic">${ic('leaf')}</div><div class="tx"><b>Enciclopédia de plantas, animais e geologia</b><span>${NATURE.length} entradas incluídas · versão ${DATA_VERSION}</span></div><span class="tag d1">instalado</span></div>
-      <div class="item" style="cursor:default"><div class="ic">${ic('camera')}</div><div class="tx"><b>Fotografias de referência</b><span>${rs.done} de ${rs.total} espécies com fotografia · ${rs.photos} fotos · ${fmtBytes(rs.bytes)} (Wikimedia Commons)</span></div></div>
+      <div class="item" style="cursor:default"><div class="ic">${ic('camera')}</div><div class="tx"><b>Fotografias de referência</b><span>${rs.done} de ${rs.total} plantas com fotografia · ${rs.photos} fotos · ${fmtBytes(rs.bytes)} (Wikimedia Commons)</span></div></div>
       <div class="item" data-act="go" data-to="caminhos"><div class="ic">${ic('route')}</div><div class="tx"><b>Caminhos de Santiago</b><span>${camN} de ${CAMINHOS.length} caminhos com alojamentos offline</span></div></div>
       <div class="item" data-act="go" data-to="montanha"><div class="ic">${ic('mountain')}</div><div class="tx"><b>Cumes (dados geográficos)</b><span>${peaks ? peaks.items.length + ' cumes, atualizados ' + fmtAgo(peaks.t) : 'Não descarregados'}</span></div></div>
       <div class="item" data-act="go" data-to="meteo"><div class="ic">${ic('cloud')}</div><div class="tx"><b>Meteorologia</b><span>${esc(Weather.status().txt)}</span></div></div>
-      <div class="item" data-act="go" data-to="diario"><div class="ic">${ic('book')}</div><div class="tx"><b>Diário e observações</b><span>${tracks} aventuras, ${obs} observações, ${blobs} fotografias</span></div></div>
+      <div class="item" data-act="go" data-to="diario"><div class="ic">${ic('book')}</div><div class="tx"><b>Diário</b><span>${tracks} aventuras, ${blobs} fotografias</span></div></div>
     </div>
     <div class="mt4 card"><div class="up">Fotografias de referência</div>
-      <p class="m0 mt2 small">Até 3 fotografias por cogumelo (chapéu, lâminas ou poros, pé e base) e 1 por planta ou animal, do Wikimedia Commons, com autor e licença. Ficam guardadas para usar sem rede.</p>
-      <div id="refProg" class="m0 mt3 mb3 small ${RefJob.job ? '' : 'mut'}">${RefJob.job ? RefJob.prog : rs.missing ? `<b>${rs.missing} espécies por descarregar: cerca de ${fmtBytes(rs.est)}.</b>${rs.done ? ` Já guardadas: ${rs.done} (${fmtBytes(rs.bytes)}).` : ''}${rs.old ? ` ${rs.old} fotografias antigas, sem créditos, serão substituídas.` : ''}` : `Todas descarregadas: ${rs.photos} fotos, ${fmtBytes(rs.bytes)}.`}</div>
+      <p class="m0 mt2 small">Uma fotografia por planta comestível ou tóxica, do Wikimedia Commons, com autor e licença. Ficam guardadas para usar sem rede.</p>
+      <div id="refProg" class="m0 mt3 mb3 small ${RefJob.job ? '' : 'mut'}">${RefJob.job ? RefJob.prog : rs.missing ? `<b>${rs.missing} plantas por descarregar: cerca de ${fmtBytes(rs.est)}.</b>${rs.done ? ` Já guardadas: ${rs.done} (${fmtBytes(rs.bytes)}).` : ''}${rs.old ? ` ${rs.old} fotografias antigas, sem créditos, serão substituídas.` : ''}` : `Todas descarregadas: ${rs.photos} fotos, ${fmtBytes(rs.bytes)}.`}</div>
       <div class="btns">${RefJob.job ? '<button class="btn sm" data-act="refStop">Parar</button>' : `<button class="btn sm pri" data-act="refAll" ${ST.online && rs.missing ? '' : 'disabled'}>${ic('download')}${rs.done && rs.missing ? 'Retomar' : 'Descarregar todas'}${rs.missing ? ' (' + fmtBytes(rs.est) + ')' : ''}</button>`}<button class="btn sm" data-act="refClear" ${rs.done || rs.old ? '' : 'disabled'}>Apagar</button></div>
       ${!ST.online && rs.missing && !RefJob.job ? '<p class="m0 mt3 tiny warn">Sem Internet: ligue-se para descarregar ou retomar.</p>' : ''}
       ${RefJob.fails.length ? `<p class="m0 mt3 tiny warn">Sem fotografia: ${RefJob.fails.map(esc).join('; ')}</p>` : ''}
-      <p class="m0 mt3 tiny dim">Pode parar a qualquer momento: o que já foi descarregado fica guardado e "Retomar" continua a partir daí. O conteúdo científico do guia está sempre disponível offline, com ou sem fotografias.</p></div>
+      <p class="m0 mt3 tiny dim">Pode parar a qualquer momento: o que já foi descarregado fica guardado e "Retomar" continua a partir daí. As fichas das plantas estão sempre disponíveis offline, com ou sem fotografias.</p></div>
     ${peaks || !ST.online ? '' : `<button class="mt1 btn blk" data-act="peaksGet">${ic('download')}Descarregar cumes num raio de 35 km</button>`}
 
     <div class="sec"><h2>Cópias de segurança</h2></div>
-    <div class="card"><p class="m0 mb4 small">Exporta diário, percursos GPS, observações, fotografias, trilhos, pontos, cumes e definições para um ficheiro. Guarde-o fora do telemóvel.</p>
+    <div class="card"><p class="m0 mb4 small">Exporta diário, percursos GPS, fotografias, trilhos, pontos, cumes e definições para um ficheiro. Guarde-o fora do telemóvel.</p>
       <label class="switch"><span>Incluir mapas descarregados (ficheiro muito maior)</span><input type="checkbox" id="bkTiles"></label>
       <div class="mt4 btns"><button class="btn pri" data-act="bkExport">${ic('download')}Exportar</button><button class="btn" data-act="bkImport">${ic('upload')}Importar</button></div>
       <div class="mt2 tiny mut" id="bkMsg">${localStorage.getItem('wt.lastBackup') ? 'Última exportação: ' + fmtDate(+localStorage.getItem('wt.lastBackup'), true) : 'Ainda não exportou nenhuma cópia.'}</div></div>
-    <p class="tiny dim">Os dados embutidos (guias e enciclopédia) são atualizados substituindo o ficheiro da aplicação por uma versão nova. Os seus dados pessoais ficam guardados no navegador e não são apagados ao substituir o ficheiro, desde que o abra a partir do mesmo endereço.</p>`;
+    <p class="tiny dim">Os dados embutidos (guias) são atualizados substituindo o ficheiro da aplicação por uma versão nova. Os seus dados pessoais ficam guardados no navegador e não são apagados ao substituir o ficheiro, desde que o abra a partir do mesmo endereço.</p>`;
 };
 Object.assign(ACT, {
   persist: async () => {
@@ -8805,9 +7701,8 @@ ROUTES.definicoes = async () => {
       )
         .map(f => `<li>${esc(f)}</li>`)
         .join('')}</ol>
-      <p><b>Guia de cogumelos:</b> textos originais baseados em:</p><ol class="tiny">${FONTES.map(f => `<li>${esc(f)}</li>`).join('')}</ol>
       <p>Cálculos de UTM/MGRS, nascer do sol e tempo de marcha (DIN 33466) feitos localmente.</p></div></div>
-    <div class="card" style="border-color:var(--d5-bg)"><div class="up bad">Zona de perigo</div><p class="small">Apaga diário, percursos, observações, fotografias, trilhos, mapas e definições deste dispositivo.</p><button class="btn dng" data-act="wipeAll">${ic('trash')}Apagar todos os dados</button></div>`;
+    <div class="card" style="border-color:var(--d5-bg)"><div class="up bad">Zona de perigo</div><p class="small">Apaga diário, percursos, fotografias, trilhos, mapas e definições deste dispositivo.</p><button class="btn dng" data-act="wipeAll">${ic('trash')}Apagar todos os dados</button></div>`;
 };
 function applySettings() {
   document.body.classList.toggle('outdoor', !!S.outdoor);
