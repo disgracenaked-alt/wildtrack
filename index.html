@@ -245,18 +245,16 @@ svg.chart{width:100%;height:auto;display:block}
 <div id="nojs" role="alert">
   <h1>WildTrack</h1>
   <p class="nb"><b>A aplicação não arrancou.</b> O mais provável é o ficheiro ter sido aberto numa pré-visualização, que mostra o texto mas não corre aplicações.</p>
+  <p>Abra antes o link <b>https://disgracenaked-alt.github.io/wildtrack/</b> e instale a aplicação. Só pelo link o telemóvel dá a localização (GPS) e deixa instalar.</p>
   <h2>Android</h2>
   <ol>
-    <li>Guarde o ficheiro <b>wildtrack.html</b> no telemóvel, por exemplo em Transferências.</li>
-    <li>Na app <b>Ficheiros</b>, toque sem largar no ficheiro e escolha <b>Abrir com</b> e depois <b>Chrome</b>.</li>
-    <li>Abra-o sempre da mesma forma: a partir de outro sítio ou noutro navegador, a aplicação pode aparecer vazia.</li>
+    <li>Abra o link no <b>Chrome</b>.</li>
+    <li>No menu <b>⋮</b>, escolha <b>Instalar aplicação</b> (ou <b>Adicionar ao ecrã principal</b>).</li>
   </ol>
   <h2>iPhone</h2>
-  <p>O iPhone não corre aplicações a partir de um ficheiro HTML: a pré-visualização dos Ficheiros, do WhatsApp e do Mail não executa a aplicação, e o Safari não abre ficheiros guardados no telemóvel.</p>
   <ol>
-    <li>Guarde o ficheiro na app <b>Ficheiros</b>.</li>
-    <li>Instale da App Store uma app que abra páginas HTML com JavaScript (procure "HTML viewer") e abra o ficheiro nela.</li>
-    <li>Antes de contar com a aplicação no terreno, confirme que o mapa e a posição GPS aparecem.</li>
+    <li>Abra o link no <b>Safari</b>.</li>
+    <li>Toque em <b>Partilhar</b> e escolha <b>Adicionar ao ecrã principal</b>.</li>
   </ol>
   <p class="dim">Se abriu o ficheiro num navegador e continua a ver esta página, o navegador pode estar desatualizado: atualize o sistema e o navegador.</p>
 </div>
@@ -2055,7 +2053,7 @@ const GPS = {
   // no telemóvel, um ficheiro aberto localmente não é contexto seguro: o navegador bloqueia GPS e bateria
   insecure: typeof isSecureContext !== 'undefined' && !isSecureContext,
   INSECURE_MSG:
-    'A aplicação foi aberta como ficheiro. O telemóvel só dá a localização e a bateria a páginas abertas por um link https.',
+    'A aplicação foi aberta como ficheiro. O telemóvel só dá a localização e a bateria a páginas abertas por um link https. Abra https://disgracenaked-alt.github.io/wildtrack/ e instale a aplicação.',
   async permission() {
     try {
       return (await navigator.permissions.query({ name: 'geolocation' })).state;
