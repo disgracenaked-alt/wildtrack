@@ -1556,6 +1556,58 @@ const GPS = {
   insecure: typeof isSecureContext !== 'undefined' && !isSecureContext,
   INSECURE_MSG:
     'A aplicação foi aberta como ficheiro. O telemóvel só dá a localização e a bateria a páginas abertas por um link https. Abra https://disgracenaked-alt.github.io/wildtrack/ e instale a aplicação.',
+  // passos para dar a localização ao WildTrack, conforme o telemóvel e o navegador
+  help(ua = navigator.userAgent || '', standalone = !!navigator.standalone) {
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+    const android = /Android/.test(ua);
+    // navegadores dentro de outras aplicações (WhatsApp, Facebook, e-mail) costumam recusar a localização
+    const inApp =
+      /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|MicroMessenger|Snapchat|GSA\/|; wv\)/.test(ua) ||
+      (ios && !standalone && !/Safari\//.test(ua));
+    const steps = [];
+    if (this.insecure)
+      steps.push(
+        'A aplicação foi aberta como ficheiro e assim o telemóvel nunca dá a localização. Abra o link https://disgracenaked-alt.github.io/wildtrack/ no ' +
+          (ios ? 'Safari' : 'Chrome') +
+          ' e instale a aplicação a partir daí.'
+      );
+    else {
+      if (inApp)
+        steps.push(
+          'Está a ver o WildTrack dentro de outra aplicação (WhatsApp, Facebook, e-mail), que não dá a localização. Toque no menu dessa janela e escolha Abrir no navegador (' +
+            (ios ? 'Safari' : 'Chrome') +
+            ').'
+        );
+      if (ios)
+        steps.push(
+          'Abra as Definições do iPhone, toque em Privacidade e segurança e depois em Serviços de localização. Confirme que estão ligados.',
+          'Na mesma lista, toque em Websites do Safari (ou em Chrome, se usa o Chrome) e escolha Durante a utilização da app. Ligue também Localização exata.',
+          'No Safari, abra o WildTrack, toque no ícone à esquerda do endereço, depois em Definições do website, Localização, e escolha Perguntar ou Permitir.',
+          'Feche o WildTrack por completo (deslize-o para cima na lista de aplicações abertas), volte a abri-lo, toque em Ligar GPS e depois em Permitir.'
+        );
+      else if (android)
+        steps.push(
+          'Puxe a barra do topo do ecrã para baixo e ligue a Localização.',
+          'Abra as Definições do telemóvel, Aplicações, Chrome, Autorizações, Localização, e escolha Permitir apenas durante a utilização. Ligue também Usar localização exata.',
+          'No Chrome, abra o link do WildTrack, toque no ícone à esquerda do endereço, depois em Autorizações (ou Definições do site), Localização, e escolha Permitir.',
+          'Se instalou a aplicação: carregue sem largar no ícone do WildTrack, toque em Informações da aplicação, Autorizações, Localização, e escolha Permitir.',
+          'Volte ao WildTrack e toque em Tentar novamente.'
+        );
+      else
+        steps.push(
+          'Nas definições do navegador (ícone à esquerda do endereço), permita a Localização para esta página.',
+          'Confirme que a localização do dispositivo está ligada e toque em Tentar novamente.'
+        );
+    }
+    return { ios, android, inApp, steps };
+  },
+  // tipo de aviso de GPS a mostrar em Explorar (muda o ecrã só quando muda o aviso)
+  banner() {
+    if (ST.gps === 'denied' || ST.gps === 'unsupported') return ST.gps;
+    if (ST.gps === 'off' && !Surv.active) return 'off';
+    if (ST.gps === 'lost' && !ST.fix) return 'nofix';
+    return '';
+  },
   async permission() {
     try {
       return (await navigator.permissions.query({ name: 'geolocation' })).state;
@@ -5049,10 +5101,14 @@ ROUTES.explorar = async () => {
     ST.gps === 'denied' && GPS.insecure
       ? `<div class="banner bad">${ic('alert')}<div><b>GPS bloqueado pelo telemóvel.</b> ${esc(GPS.INSECURE_MSG)} Mapas guardados, guias, diário e ferramentas continuam a funcionar.</div></div>`
       : ST.gps === 'denied'
-        ? `<div class="banner bad">${ic('alert')}<div><b>Sem acesso à localização.</b> Mapas guardados, guias, diário e ferramentas continuam a funcionar. Para GPS, permita a localização nas definições do navegador para esta página.<div class="mt3 btns"><button class="btn sm" data-act="gpsRetry">Tentar novamente</button></div></div></div>`
-        : ST.gps === 'unsupported'
-          ? `<div class="banner bad">${ic('alert')}<div>Este navegador não disponibiliza geolocalização.</div></div>`
-          : '';
+        ? `<div class="banner bad">${ic('alert')}<div><b>Sem acesso à localização.</b> O telemóvel não está a dar a localização ao WildTrack. Mapas guardados, guias, diário e ferramentas continuam a funcionar.<div class="mt3 btns"><button class="btn sm pri" data-act="gpsHelp">Como resolver</button><button class="btn sm" data-act="gpsRetry">Tentar novamente</button></div></div></div>`
+        : GPS.banner() === 'off'
+          ? `<div class="banner info">${ic('locate')}<div><b>GPS desligado.</b> Toque em Ligar GPS para ver a sua posição no mapa.<div class="mt3 btns"><button class="btn sm pri" data-act="gpsRetry">${ic('locate')}Ligar GPS</button></div></div></div>`
+          : GPS.banner() === 'nofix'
+            ? `<div class="banner warn">${ic('alert')}<div><b>Sem posição GPS.</b> ${ST.gpsErr ? esc(ST.gpsErr) + '. ' : ''}Ligue a localização do telemóvel e vá para céu aberto.<div class="mt3 btns"><button class="btn sm" data-act="gpsHelp">Como resolver</button></div></div></div>`
+            : ST.gps === 'unsupported'
+              ? `<div class="banner bad">${ic('alert')}<div>Este navegador não disponibiliza geolocalização.</div></div>`
+              : '';
   const recCard = Rec.active
     ? `<div class="card hero" data-act="go" data-to="mapa" style="cursor:pointer;border-color:var(--danger)"><div class="hd"><span class="up bad pulse">● ${Rec.paused ? 'Gravação em pausa' : 'A gravar caminhada'}</span><span class="chev">${ic('chev', 'style="width:20px"')}</span></div><div class="grid4">${kv('Tempo', 'rectime')}${kv('Distância', 'recdist')}${kv('Subida', 'recgain')}${kv('Média', 'recavg')}</div></div>`
     : '';
@@ -5118,7 +5174,14 @@ function trackItem(t) {
   return `<div class="item" data-act="go" data-to="aventura/${t.id}"><div class="ic">${ic('route')}</div><div class="tx"><b>${esc(t.name)}</b><span>${fmtDate(t.start)} · ${fmtDist(t.dist)} · ${fmtDur(t.duration || t.end - t.start)} · +${Math.round(t.gain)} m</span></div><span class="chev">${ic('chev', 'style="width:18px"')}</span></div>`;
 }
 Object.assign(ACT, {
+  gpsHelp: () => {
+    const h = GPS.help();
+    modal(
+      `<h2>Ligar o GPS</h2><p class="small">${esc(ST.gpsErr || 'O telemóvel não está a dar a localização ao WildTrack.')}</p><ol class="small">${h.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><div class="mt5 btns"><button class="btn" data-act="close">Fechar</button>${GPS.insecure ? '' : `<button class="btn pri" data-act="gpsRetry">${ic('locate')}Tentar novamente</button>`}</div>`
+    );
+  },
   gpsRetry: () => {
+    closeModal();
     ST.gps = 'off';
     GPS.start();
     setTimeout(render, 1500);
@@ -5214,7 +5277,7 @@ const Mapui = {
       info += `<div class="mpanel" style="border-color:var(--warn)"><div class="row">${ic('alert', 'style="width:22px;color:var(--warn);flex:0 0 auto"')}<div class="small"><b>Sem mapa offline para esta zona e zoom.</b> ${ST.online ? 'O descarregamento online está desligado nas definições.' : 'Descarregue a região quando tiver Internet.'} A sua posição e percursos continuam visíveis.</div></div></div>`;
     }
     if (ST.gps === 'denied')
-      info += `<div class="mpanel"><span class="small">${GPS.insecure ? 'GPS bloqueado: a aplicação foi aberta como ficheiro e o telemóvel só dá a localização a links https.' : 'Localização sem permissão: o mapa funciona, mas sem posição.'}</span></div>`;
+      info += `<div class="mpanel"><span class="small">${GPS.insecure ? 'GPS bloqueado: a aplicação foi aberta como ficheiro e o telemóvel só dá a localização a links https.' : 'Localização sem permissão: o mapa funciona, mas sem posição.'} <button class="btn sm" data-act="gpsHelp">Como resolver</button></span></div>`;
     else if (ST.gps === 'lost' && (Rec.active || Nav.active))
       info += `<div class="mpanel" style="border-color:var(--danger)"><span class="small"><b>Sinal GPS perdido.</b> Última posição ${ST.fix ? fmtAgo(ST.fix.t) : ''}. A gravação retoma quando o sinal voltar.</span></div>`;
     if (info !== this._info) {
@@ -8559,6 +8622,13 @@ async function boot() {
   await Device.init();
   await Weather.load();
   BUS.on('gps', renderStatus);
+  let gpsBanner = GPS.banner();
+  BUS.on('gps', () => {
+    const b = GPS.banner();
+    if (b === gpsBanner) return;
+    gpsBanner = b;
+    if (CUR.name === 'explorar') render();
+  });
   BUS.on('battery', renderStatus);
   BUS.on('rec', () => {
     renderStatus();
