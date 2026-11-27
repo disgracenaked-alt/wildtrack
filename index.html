@@ -201,6 +201,14 @@ body.outdoor .mpanel{background:var(--black);border-color:var(--white)}
 summary{min-height:44px;cursor:pointer}
 summary.more{font-weight:700;color:var(--moss2);line-height:44px}
 #toast{position:fixed;left:50%;bottom:calc(var(--nav) + 26px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--toast-bg);color:var(--toast-fg);padding:var(--s4) var(--s7);border-radius:var(--r-md);font-weight:700;z-index:80;max-width:92vw;box-shadow:0 6px 22px rgba(0,0,0,.4);display:none;font-size:.92em}
+#busy{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 58px);z-index:75;display:none;background:var(--bg2);border:1px solid var(--moss2);border-radius:var(--r-md);padding:var(--s3) var(--s4);box-shadow:0 6px 22px rgba(0,0,0,.45);max-width:640px;margin:0 auto}
+#busy.fim{border-color:var(--ok)}
+#busy.falha{border-color:var(--danger)}
+#busy .bl{display:flex;justify-content:space-between;gap:var(--s3);font-weight:700}
+#busy .bt{height:8px;border-radius:4px;background:rgba(255,255,255,.12);margin:var(--s2) 0;overflow:hidden}
+#busy .bt i{display:block;height:100%;width:0;background:var(--moss2);transition:width .25s linear}
+#busy.fim .bt i{background:var(--ok)}
+#busy.falha .bt i{background:var(--danger)}
 #alertBar{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 58px);z-index:70;display:none}
 .dial{position:relative;width:min(78vw,330px);aspect-ratio:1;margin:0 auto}
 .dial svg{width:100%;height:100%}
@@ -277,6 +285,7 @@ svg.chart{width:100%;height:auto;display:block}
 <nav id="nav"></nav>
 <div id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toast" role="status"></div>
+<div id="busy" role="status" aria-live="polite"><div class="bl"><span id="busyL"></span><span id="busyP"></span></div><div class="bt" id="busyT" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso"><i id="busyB"></i></div><div class="tiny" id="busyS"></div></div>
 <div id="alertBar"></div>
 <div class="flash" id="flash" data-act="flashOff"></div>
 <input type="file" id="filePick" hidden>
@@ -1630,10 +1639,16 @@ const GPS = {
     if (ST.watchId != null) return;
     ST.gps = 'wait';
     BUS.emit('gps');
+    this.watch();
+  },
+  // sem limite de tempo: parado, o telemóvel deixa de mandar posições e o limite dava erro sem haver falha
+  watch() {
+    if (ST.watchId != null) navigator.geolocation.clearWatch(ST.watchId);
+    this.watchT = Date.now();
     ST.watchId = navigator.geolocation.watchPosition(
       p => this.onPos(p),
       e => this.onErr(e),
-      { enableHighAccuracy: true, maximumAge: 1000, timeout: 30000 }
+      { enableHighAccuracy: true, maximumAge: 1000 }
     );
   },
   stop() {
@@ -1707,12 +1722,30 @@ const GPS = {
   age() {
     return ST.fix ? Date.now() - ST.fix.t : Infinity;
   },
+  // posição sem novidades há 25 s: pede uma nova antes de dar o sinal por perdido e, se falhar, reinicia a vigia
   tick() {
-    if (ST.watchId != null && ST.fix && this.age() > 30000 && ST.gps !== 'lost') {
-      ST.gps = 'lost';
-      ST.gpsErr = 'Sinal GPS perdido';
-      BUS.emit('gps');
-    }
+    if (ST.watchId == null || this.probing || ST.gps === 'denied') return;
+    const age = ST.fix ? this.age() : Date.now() - (this.watchT || Date.now());
+    if (age < 25000) return;
+    this.probing = true;
+    navigator.geolocation.getCurrentPosition(
+      p => {
+        this.probing = false;
+        if (ST.watchId != null) this.onPos({ coords: p.coords, timestamp: Date.now() });
+      },
+      e => {
+        this.probing = false;
+        if (ST.watchId == null) return;
+        if (e.code === 1) return this.onErr(e);
+        if (ST.fix && ST.gps !== 'lost') {
+          ST.gps = 'lost';
+          ST.gpsErr = 'Sinal GPS perdido';
+          BUS.emit('gps');
+        }
+        this.watch();
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
+    );
   },
   label() {
     return (
@@ -3810,7 +3843,7 @@ const TrailSvc = {
   async enrich(tr, onStep = () => {}) {
     const errs = [];
     try {
-      onStep('Perfil de elevação');
+      onStep('A obter o perfil de elevação', 0, 2);
       tr.profile = await Elev.profile(tr.line);
       tr.line = Elev.applyToLine(tr.line, tr.profile);
       tr.elevSrc = 'Copernicus DEM GLO-90 via Open-Meteo (CC BY 4.0)';
@@ -3818,7 +3851,7 @@ const TrailSvc = {
       errs.push('elevação: ' + e.message);
     }
     try {
-      onStep('Fontes, abrigos e pontos de interesse');
+      onStep('A procurar fontes, abrigos e pontos de interesse', 1, 2);
       await OSM.details(tr);
     } catch (e) {
       errs.push('pontos de interesse: ' + e.message);
@@ -4635,6 +4668,8 @@ async function render() {
   Map2.shown = isMap;
   const tab = TAB_OF[CUR.name] || CUR.name;
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.to === tab));
+  if (isMap && S.keepAwake) Device.keepAwake(true);
+  else if (prevName === 'mapa' && !Rec.active && !Nav.active && !Surv.active) Device.keepAwake(false);
   if (isMap) {
     Map2.resize();
     Mapui.enter(args);
@@ -4674,6 +4709,57 @@ function toast(msg, ms = 2600) {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => (t.style.display = 'none'), ms);
 }
+// barra de progresso das operações que demoram: avança a cada passo e devagar dentro dele, para se ver que está a trabalhar
+const Busy = {
+  pct: 0,
+  cap: 0,
+  tm: null,
+  hideT: null,
+  start(label) {
+    clearTimeout(this.hideT);
+    clearInterval(this.tm);
+    Object.assign(this, { pct: 0, cap: 0, label, text: 'A começar...' });
+    this.tm = setInterval(() => {
+      if (this.pct >= this.cap) return;
+      this.pct = Math.min(this.cap, this.pct + Math.max(0.3, (this.cap - this.pct) * 0.05));
+      this.draw();
+    }, 250);
+    this.draw('');
+    return this;
+  },
+  // passo com uma parte da barra entre "from" e "to" (em %)
+  step(text, from, to) {
+    this.text = text;
+    this.pct = Math.max(this.pct, from);
+    this.cap = Math.max(this.pct, to - 1);
+    this.draw();
+  },
+  // percentagem exata, quando se sabe quanto falta
+  set(pct, text) {
+    if (text) this.text = text;
+    this.pct = this.cap = Math.max(this.pct, Math.min(99, pct));
+    this.draw();
+  },
+  end(msg, ok = true) {
+    clearInterval(this.tm);
+    if (ok) this.pct = 100;
+    this.text = msg;
+    this.draw(ok ? 'fim' : 'falha');
+    this.hideT = setTimeout(() => ($('#busy').style.display = 'none'), ok ? 2500 : 5000);
+  },
+  draw(state) {
+    const el = $('#busy');
+    if (!el) return;
+    if (state != null) el.className = state;
+    el.style.display = 'block';
+    const p = Math.round(this.pct);
+    $('#busyL').textContent = this.label;
+    $('#busyP').textContent = p + '%';
+    $('#busyB').style.width = p + '%';
+    $('#busyS').textContent = this.text;
+    $('#busyT').setAttribute('aria-valuenow', p);
+  }
+};
 function showAlert(msg) {
   const a = $('#alertBar');
   a.innerHTML = `<div class="m0 banner bad" style="background:var(--alert-bg);color:var(--white)">${ic('alert')}<div style="flex:1"><b>${esc(msg)}</b></div><button class="btn sm" data-act="alertOff">OK</button></div>`;
@@ -5604,19 +5690,21 @@ Object.assign(ACT, {
       pois: []
     };
     TrailSvc.compute(t);
-    if (ST.online) {
-      try {
-        toast('A obter perfil de elevação...');
-        await TrailSvc.enrich(t);
-      } catch {
-        toast('Perfil de elevação indisponível; percurso guardado sem altitude.');
-      }
-    }
+    Busy.start('A guardar ' + t.name);
+    let errs = [];
+    if (ST.online) errs = await TrailSvc.enrich(t, (s, i, n) => Busy.step(s, 5 + (i * 85) / n, 5 + ((i + 1) * 85) / n));
+    Busy.step('A guardar no telemóvel', 92, 100);
     await DB.put('trails', t);
     Map2.plan = null;
     await Map2.toggleTrail(t.id, true);
     Mapui.status();
-    toast('Percurso guardado');
+    Busy.end(
+      !ST.online
+        ? 'Percurso guardado (sem Internet: sem perfil de elevação)'
+        : errs.length
+          ? 'Percurso guardado, com dados em falta: ' + errs.join('; ')
+          : 'Percurso guardado'
+    );
     go('trilho/' + t.id);
   }
 });
@@ -5745,19 +5833,32 @@ Object.assign(ACT, {
     if (!files || !files.length) return;
     let n = 0,
       last = null;
-    for (const f of files) {
+    const errs = [];
+    Busy.start(files.length > 1 ? 'A importar ' + files.length + ' ficheiros' : 'A importar ' + files[0].name);
+    for (const [k, f] of [...files].entries()) {
+      const span = 95 / files.length,
+        base = k * span;
       try {
-        last = await importTrackFile(f.name, f);
+        last = await importTrackFile(f.name, f, (s, i, m) =>
+          Busy.step(
+            (files.length > 1 ? `Ficheiro ${k + 1} de ${files.length}: ` : '') + s,
+            base + (i * span) / m,
+            base + ((i + 1) * span) / m
+          )
+        );
         n++;
       } catch (e) {
-        toast(f.name + ': ' + e.message, 4000);
+        errs.push(f.name + ': ' + e.message);
       }
     }
+    if (!n) return Busy.end('Não foi possível importar: ' + errs.join('; '), false);
+    Busy.end(
+      (n === 1 ? 'Percurso importado' : n + ' percursos importados') +
+        (errs.length ? '. Falharam: ' + errs.join('; ') : '')
+    );
     if (n === 1) {
-      toast('Percurso importado');
       go('trilho/' + last.id);
     } else if (n) {
-      toast(n + ' percursos importados');
       if (CUR.name === 'trilhos') rerender();
       else go('trilhos');
     }
@@ -5797,17 +5898,16 @@ Object.assign(ACT, {
     const t = ACT._sr[+el.dataset.i];
     el.disabled = true;
     el.innerHTML = '...';
-    const errs = await TrailSvc.enrich(t, s => {
-      el.title = s;
-    });
+    Busy.start('A guardar ' + t.name);
+    const errs = await TrailSvc.enrich(t, (s, i, n) => Busy.step(s, 5 + (i * 85) / n, 5 + ((i + 1) * 85) / n));
     delete t._near;
+    Busy.step('A guardar no telemóvel', 92, 100);
     await DB.put('trails', t);
     el.outerHTML = `<span class="tag d1">Guardado</span>`;
-    toast(
+    Busy.end(
       errs.length
         ? 'Guardado, com dados em falta: ' + errs.join('; ')
-        : 'Trilho guardado com perfil e pontos de interesse',
-      4000
+        : 'Trilho guardado com perfil e pontos de interesse'
     );
   }
 });
@@ -5938,10 +6038,11 @@ Object.assign(ACT, {
   },
   trEnrich: async el => {
     const t = await DB.get('trails', el.dataset.id);
-    toast('A atualizar dados...');
-    const errs = await TrailSvc.enrich(t);
+    Busy.start('A atualizar ' + t.name);
+    const errs = await TrailSvc.enrich(t, (s, i, n) => Busy.step(s, 5 + (i * 85) / n, 5 + ((i + 1) * 85) / n));
+    Busy.step('A guardar no telemóvel', 92, 100);
     await DB.put('trails', t);
-    toast(errs.length ? 'Concluído com falhas: ' + errs.join('; ') : 'Dados atualizados', 4000);
+    Busy.end(errs.length ? 'Concluído com falhas: ' + errs.join('; ') : 'Dados atualizados');
     rerender();
   },
   trDel: async el => {
@@ -6022,7 +6123,8 @@ async function unzipKml(buf) {
     throw new Error('Este navegador não abre KMZ: descarregue em GPX ou KML');
   return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
 }
-async function importTrackFile(name, blob) {
+async function importTrackFile(name, blob, onStep = () => {}) {
+  onStep('A ler ' + name, 0, 4);
   let text;
   if (/\.kmz$/i.test(name)) text = await unzipKml(await blob.arrayBuffer());
   else text = await blob.text();
@@ -6033,11 +6135,12 @@ async function importTrackFile(name, blob) {
   const t = await TrailSvc.fromGPX(name.replace(/\.(gpx|kml|kmz)$/i, ''), g);
   if (!t.line.some(p => p.alt != null) && ST.online) {
     try {
-      await TrailSvc.enrich(t);
+      await TrailSvc.enrich(t, (s, i) => onStep(s, 1 + i, 4));
     } catch {
       toast('Perfil de elevação indisponível; trilho importado sem altitude.');
     }
   }
+  onStep('A guardar no telemóvel', 3, 4);
   await DB.put('trails', t);
   return t;
 }
@@ -7006,14 +7109,15 @@ ROUTES.ascensao = async () => {
 Object.assign(ACT, {
   peaksGet: async () => {
     const p = ST.fix || ST.lastFix;
-    toast('A descarregar cumes...');
+    Busy.start('A descarregar cumes (35 km)').step('A consultar o OpenStreetMap', 5, 90);
     try {
       const n = await OSM.peaks(p.lat, p.lon);
-      toast(n + ' cumes descarregados');
+      Busy.step('A guardar no telemóvel', 92, 100);
       await Map2.loadLayers();
+      Busy.end(n + ' cumes descarregados');
       rerender();
     } catch (e) {
-      toast('Falhou: ' + e.message, 4000);
+      Busy.end('Falhou: ' + e.message, false);
     }
   },
   ascSet: async el => {
@@ -7527,15 +7631,16 @@ Object.assign(ACT, {
     if (!r) return;
     EssJob.add(r.id);
     rerender();
+    Busy.start('A descarregar locais essenciais').step('A consultar o OpenStreetMap', 5, 95);
     try {
       const e = await Essentials.fetchRegion(r);
       r.essErr = '';
-      toast(
+      Busy.end(
         e.items.length + ' locais essenciais guardados offline' + (e.clipped ? ' (só a zona central da região)' : '')
       );
     } catch (e) {
       r.essErr = e.message;
-      toast('Falhou: ' + e.message, 4000);
+      Busy.end('Falhou: ' + e.message, false);
     }
     EssJob.delete(r.id);
     await DB.put('regions', r);
@@ -7613,6 +7718,7 @@ Object.assign(ACT, {
     const withTiles = $('#bkTiles').checked,
       msg = $('#bkMsg');
     msg.textContent = 'A preparar...';
+    Busy.start('A criar a cópia de segurança');
     const parts = [
       `{"app":"WildTrack","version":"${APP_VERSION}","created":${Date.now()},"settings":${JSON.stringify(S)},"local":${JSON.stringify(
         Object.fromEntries(
@@ -7645,8 +7751,8 @@ Object.assign(ACT, {
       return v;
     };
     let first = true;
-    for (const name of Object.keys(DB.stores)) {
-      if (name === 'tiles' && !withTiles) continue;
+    const names = Object.keys(DB.stores).filter(name => name !== 'tiles' || withTiles);
+    for (const [si, name] of names.entries()) {
       const inline = !!DB.stores[name].keyPath;
       const vals = await DB.all(name),
         keys = inline ? null : await DB.keys(name);
@@ -7655,7 +7761,10 @@ Object.assign(ACT, {
       for (let i = 0; i < vals.length; i++) {
         const v = await enc(vals[i]);
         parts.push((i ? ',' : '') + JSON.stringify(inline ? v : [keys[i], v]));
-        if (i % 200 === 0) msg.textContent = `${name}: ${i}/${vals.length}`;
+        if (i % 200 === 0) {
+          msg.textContent = `${name}: ${i}/${vals.length}`;
+          Busy.set(((si + i / vals.length) * 95) / names.length, `A juntar ${name}: ${i} de ${vals.length}`);
+        }
       }
       parts.push(']');
     }
@@ -7664,6 +7773,7 @@ Object.assign(ACT, {
     download(`wildtrack-backup-${new Date().toISOString().slice(0, 10)}.json`, blob);
     localStorage.setItem('wt.lastBackup', Date.now());
     msg.textContent = 'Exportado: ' + fmtBytes(blob.size);
+    Busy.end('Cópia criada: ' + fmtBytes(blob.size));
   },
   bkImport: async () => {
     const f = await pickFile('.json,application/json');
@@ -7677,6 +7787,7 @@ Object.assign(ACT, {
       return;
     const msg = $('#bkMsg');
     msg.textContent = 'A ler ficheiro...';
+    Busy.start('A importar a cópia de segurança').step('A ler o ficheiro', 0, 10);
     try {
       const data = JSON.parse(await f.text());
       if (data.app !== 'WildTrack' || !data.stores) throw new Error('Não é uma cópia do WildTrack');
@@ -7696,6 +7807,7 @@ Object.assign(ACT, {
         return v;
       };
       let n = 0;
+      const total = Object.entries(data.stores).reduce((a, [k, v]) => a + (DB.stores[k] ? v.length : 0), 0) || 1;
       for (const [name, items] of Object.entries(data.stores)) {
         if (!DB.stores[name]) continue;
         const inline = !!DB.stores[name].keyPath;
@@ -7706,6 +7818,7 @@ Object.assign(ACT, {
           );
           n += Math.min(300, items.length - i);
           msg.textContent = `${name}: ${n} registos`;
+          Busy.set(10 + (n / total) * 88, `A guardar ${n} de ${total} registos`);
         }
       }
       if (data.settings) {
@@ -7715,11 +7828,12 @@ Object.assign(ACT, {
       if (data.local)
         for (const [k, v] of Object.entries(data.local)) if (k !== 'wt.settings') localStorage.setItem(k, v);
       msg.textContent = `Importados ${n} registos.`;
-      toast('Cópia importada');
+      Busy.end(`Cópia importada: ${n} registos`);
       applySettings();
       await Map2.loadLayers();
     } catch (e) {
       msg.textContent = 'Erro: ' + e.message;
+      Busy.end('Erro: ' + e.message, false);
     }
   }
 });
@@ -7730,7 +7844,7 @@ ROUTES.definicoes = async () => {
     `<label class="switch"><span>${l}${sub ? `<br><span class="tiny mut">${sub}</span>` : ''}</span><input type="checkbox" data-chg="setBool" data-k="${k}" ${S[k] ? 'checked' : ''}></label>`;
   return `${pageHead('Definições')}
     <div class="card">${sw('outdoor', 'Modo outdoor', 'Contraste máximo e elementos maiores para luz solar intensa')}
-      ${sw('keepAwake', 'Manter ecrã ligado ao gravar ou navegar', 'Necessário para o navegador continuar a receber o GPS')}
+      ${sw('keepAwake', 'Manter ecrã ligado no mapa, ao gravar ou navegar', 'Com o ecrã apagado o navegador corta o GPS')}
       ${sw('sound', 'Alertas sonoros')}${sw('onlineTiles', 'Descarregar mapa automaticamente quando há Internet', 'Desligue para poupar dados móveis')}</div>
     <div class="card">
       <label class="f"><span>Formato de coordenadas</span><select data-chg="setVal" data-k="coordFmt">${[
