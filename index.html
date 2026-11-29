@@ -68,7 +68,8 @@ body.outdoor #top{background:var(--black)}
 body.outdoor #nav{background:var(--black)}
 #nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s1);color:var(--mut);font-size:.68em;font-weight:700;letter-spacing:.03em;min-width:0}
 #nav button svg{width:25px;height:25px}
-#nav button.on{color:var(--moss2)}
+#nav button.on{color:var(--moss2);box-shadow:inset 0 3px 0 var(--moss2)}
+#nav button:focus-visible{outline-offset:-3px}
 #nav button.on svg{filter:drop-shadow(0 0 6px rgba(181,208,106,.45))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:var(--s6);margin-bottom:var(--s5);position:relative}
 .card.tight{padding:var(--s4)}
@@ -101,6 +102,10 @@ body.outdoor #nav{background:var(--black)}
 .btn[disabled]{opacity:.45;pointer-events:none}
 .btns{display:flex;gap:var(--s3);flex-wrap:wrap}
 .btns .btn{flex:1 1 auto}
+:focus-visible{outline:3px solid var(--moss2);outline-offset:2px}
+.tasklist{display:grid;gap:var(--s3)}
+.tasklist .btn{justify-content:flex-start}
+.shortcut .sct{display:block;font-size:1em}
 .shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
 .shortcut{min-height:92px;border-radius:var(--r-xl);border:1px solid var(--line);background:linear-gradient(160deg,var(--card2),var(--card));display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:var(--s5);text-align:left;font-weight:800;cursor:pointer}
 .shortcut svg{width:30px;height:30px;color:var(--moss2)}
@@ -156,7 +161,7 @@ label.f>span{display:block;font-size:.74em;color:var(--mut);font-weight:700;text
 .tag.d1{background:var(--d1-bg);color:var(--d1-fg);border-color:var(--forest-line)}
 .tag.d0{background:var(--card2);color:var(--d0-fg)}
 .ph{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4);margin:var(--s0) 0 var(--s6)}
-.ph .back{width:46px;height:46px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:0 0 auto;cursor:pointer}
+.ph .back{min-width:46px;height:46px;padding:0 var(--s4) 0 var(--s2);border-radius:var(--r-md);border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;gap:var(--s1);flex:0 0 auto;font-weight:700;cursor:pointer}
 .ph .back svg{width:22px;height:22px}
 .ph .pt{flex:1 1 160px;min-width:0}
 .ph h1{min-width:0;overflow-wrap:anywhere;line-height:1.2}
@@ -4667,7 +4672,12 @@ async function render() {
   $('#view').classList.toggle('hidden', isMap);
   Map2.shown = isMap;
   const tab = TAB_OF[CUR.name] || CUR.name;
-  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.to === tab));
+  $$('#nav button').forEach(b => {
+    const on = b.dataset.to === tab;
+    b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   if (isMap && S.keepAwake) Device.keepAwake(true);
   else if (prevName === 'mapa' && !Rec.active && !Nav.active && !Surv.active) Device.keepAwake(false);
   if (isMap) {
@@ -4700,7 +4710,7 @@ function rerender() {
 }
 
 function pageHead(title, sub = '', right = '') {
-  return `<div class="ph"><button class="back" data-act="back" aria-label="Voltar">${ic('back')}</button><div class="pt"><h1>${esc(title)}</h1>${sub ? `<div class="small mut">${sub}</div>` : ''}</div>${right}</div>`;
+  return `<div class="ph"><button class="back" data-act="back">${ic('back')}<span>Voltar</span></button><div class="pt"><h1>${esc(title)}</h1>${sub ? `<div class="small mut">${sub}</div>` : ''}</div>${right}</div>`;
 }
 function toast(msg, ms = 2600) {
   const t = $('#toast');
@@ -5166,6 +5176,12 @@ ACT.refZoom = async el => {
 
 /* ---- 50-explore-map.js ---- */
 /* ===== EXPLORAR ===== */
+// antes de o telemóvel perguntar pela localização, explica para que é que esta tarefa precisa dela
+async function askLocFirst(task, next) {
+  if (ST.gps !== 'off' || (await GPS.permission()) !== 'prompt') return false;
+  welcome(task, next);
+  return true;
+}
 ROUTES.explorar = async () => {
   const p = ST.fix || ST.lastFix;
   const tracks = (await DB.all('tracks'))
@@ -5201,7 +5217,21 @@ ROUTES.explorar = async () => {
   const navCard = Nav.active
     ? `<div class="card" data-act="go" data-to="mapa" style="cursor:pointer;border-color:var(--water)"><div class="hd"><span class="up water">A navegar: ${esc(Nav.name)}</span></div><div class="grid3">${kv('Falta', 'navremain')}${kv('Chegada', 'naveta')}${kv('Subida rest.', 'navgain')}</div></div>`
     : '';
-  return `${gpsBanner}${recCard}${navCard}
+  // as tarefas principais vêm primeiro; uma atividade em curso passa à frente das novas
+  const task = (attrs, icn, label, i) =>
+    `<button class="btn blk${i ? '' : ' pri'}" ${attrs}>${ic(icn)}${label}</button>`;
+  const tasks = [
+    Rec.active && ['data-act="go" data-to="mapa"', 'rec', 'Retomar gravação'],
+    Nav.active && ['data-act="go" data-to="mapa"', 'compass', 'Voltar à navegação'],
+    !Nav.active && ['data-act="taskDest"', 'compass', 'Ir para um destino'],
+    !Rec.active && ['data-act="startHike"', 'play', 'Gravar caminhada'],
+    ['data-act="go" data-to="conteudos"', 'download', 'Descarregar mapa']
+  ]
+    .filter(Boolean)
+    .map((t, i) => task(...t, i))
+    .join('');
+  return `<section class="card tasks" aria-labelledby="tasksT"><div class="up" id="tasksT">O que quer fazer?</div><div class="mt3 tasklist">${tasks}</div></section>
+  ${gpsBanner}${recCard}${navCard}
   <div class="card hero topo-bg">
     <div class="hd"><span class="up">Posição atual</span><span class="small" data-live="gpsstate"></span></div>
     <div class="mono" style="font-size:1.28em;font-weight:700;line-height:1.25" data-live="lat">--</div>
@@ -5236,12 +5266,9 @@ ROUTES.explorar = async () => {
   </div>
   <div class="sec"><h2>Atalhos</h2></div>
   <div class="shortcuts">
-    ${Rec.active ? `<div class="shortcut go" data-act="go" data-to="mapa">${ic('rec')}<div><span>Gravação em curso</span><br><em>Abrir mapa</em></div></div>` : `<div class="shortcut go" data-act="startHike">${ic('play')}<div><span>Iniciar caminhada</span><br><em>Gravar percurso GPS</em></div></div>`}
-    <div class="shortcut" data-act="go" data-to="mapa">${ic('compass')}<div><span>Navegar</span><br><em>Mapa e percursos</em></div></div>
-    <div class="shortcut" style="border-color:var(--warn)" data-act="go" data-to="perdido">${ic('flag')}<div><span>${Surv.active ? 'Modo sobrevivência' : 'Estou perdido'}</span><br><em>${Surv.active ? 'Ativo desde ' + fmtClock(Surv.st.start) : 'Guia passo a passo'}</em></div></div>
-    <div class="shortcut" data-act="go" data-to="socorros">${ic('sos')}<div><span>Primeiros socorros</span><br><em>Offline</em></div></div>
-    <div class="shortcut" data-act="go" data-to="ferr/plano">${ic('route')}<div><span>Plano de saída</span><br><em>Avisar alguém antes de sair</em></div></div>
-    <div class="shortcut" data-act="go" data-to="conteudos">${ic('download')}<div><span>Mapas offline</span><br><em>Regiões descarregadas</em></div></div>
+    <button class="shortcut" style="border-color:var(--warn)" data-act="go" data-to="perdido">${ic('flag')}<span class="sct"><span>${Surv.active ? 'Modo sobrevivência' : 'Estou perdido'}</span><br><em>${Surv.active ? 'Ativo desde ' + fmtClock(Surv.st.start) : 'Guia passo a passo'}</em></span></button>
+    <button class="shortcut" data-act="go" data-to="socorros">${ic('sos')}<span class="sct"><span>Primeiros socorros</span><br><em>Offline</em></span></button>
+    <button class="shortcut" data-act="go" data-to="ferr/plano">${ic('route')}<span class="sct"><span>Plano de saída</span><br><em>Avisar alguém antes de sair</em></span></button>
   </div>
   <div class="mt5 card"><div class="up">Última localização conhecida</div><div class="mt2 mono" data-live="last"></div></div>
   <div class="sec"><h2>Trilhos guardados perto</h2><button class="btn sm ghost" data-act="go" data-to="trilhos">Todos</button></div>
@@ -5278,8 +5305,14 @@ Object.assign(ACT, {
     saveSettings();
     rerender();
   },
+  taskDest: async () => {
+    if (await askLocFirst('seguir até ao destino', 'taskDest')) return;
+    go('mapa');
+    toast('Toque sem largar no mapa para escolher o destino', 4000);
+  },
   startHike: async () => {
     if (ST.gps === 'denied') return toast('Sem permissão de localização');
+    if (await askLocFirst('gravar a caminhada', 'startHike')) return;
     await Rec.start();
     localStorage.setItem(
       'wt.lastStart',
@@ -8840,10 +8873,6 @@ async function boot() {
     location.hash = '#/perdido';
   await render();
   started();
-  if (ST.gps === 'off' && (await GPS.permission()) === 'prompt' && !localStorage.getItem('wt.welcomed')) {
-    localStorage.setItem('wt.welcomed', '1');
-    welcome();
-  }
   setTimeout(planOverdue, 1500);
   // Só a versão publicada (com manifesto) regista o service worker; o ficheiro avulso continua autónomo
   if (
@@ -8859,19 +8888,24 @@ async function boot() {
     })
     .catch(() => {});
 }
-function welcome() {
+function welcome(task, next) {
+  welcome.next = next || null;
   modal(
-    `<h2>Bem-vindo ao WildTrack</h2>
-    <p class="small">Para mostrar a sua posição, gravar e navegar, a aplicação precisa da localização. A localização nunca sai do dispositivo.</p>
+    `<h2>Usar a localização</h2>
+    <p class="small">Para ${esc(task)}, o WildTrack precisa da localização do telemóvel. A localização nunca sai do dispositivo.</p>
     <details class="small"><summary class="more">Saber mais</summary><ul class="m0 mb3"><li>Funciona sem Internet depois de aberto: descarregue mapas, trilhos e fotografias quando tiver ligação.</li><li>Para gravar, mantenha a aplicação aberta e o ecrã ligado (os navegadores suspendem o GPS em segundo plano).</li><li>Instale no ecrã principal (menu do navegador, "Adicionar ao ecrã principal") para abrir como aplicação.</li></ul></details>
     <div class="mt5 btns"><button class="btn" data-act="close">Agora não</button><button class="btn pri" data-act="welcomeGps">${ic('locate')}Permitir localização</button></div>`,
     'short'
   );
 }
 ACT.welcomeGps = () => {
+  const next = welcome.next;
+  welcome.next = null;
   closeModal();
   GPS.start();
   Compass.requestIOS();
+  // depois de autorizar, a tarefa que a pessoa escolheu continua sem novo toque
+  if (next) ACT[next]();
 };
 boot();
 
