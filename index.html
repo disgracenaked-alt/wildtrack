@@ -131,6 +131,9 @@ body.outdoor #nav{background:var(--black)}
 .item>:not(.ic):not(.tx):not(.tag){grid-row:1/span 2;align-self:center}
 .item .tx b{display:block}
 .item .tx span{display:block;font-size:.8em;color:var(--mut)}
+button.item{width:100%;text-align:left;font:inherit;color:inherit}
+#mapBottom .mdest{align-self:center;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#mapBottom .mpanel .btns,#mapInfo .mpanel .btns{flex-wrap:wrap}
 .chev{color:var(--dim)}
 .chips{display:flex;gap:var(--s2);overflow-x:auto;padding-bottom:var(--s2);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .chips::-webkit-scrollbar{height:4px}
@@ -2547,6 +2550,28 @@ const Map2 = {
     this.follow = false;
     this.setView((b.s + b.n) / 2, (b.w + b.e) / 2, z);
   },
+  // enquadra os pontos na parte do mapa que os painéis não tapam
+  fitClear(pts, pad = 24) {
+    const info = $('#mapInfo').getBoundingClientRect(),
+      bot = $('#mapBottom').getBoundingClientRect(),
+      cv = this.cv.getBoundingClientRect();
+    const top = Math.max(info.height ? info.bottom - cv.top : 0, 0) + pad,
+      bottom = (bot.height ? cv.bottom - bot.top : 0) + pad,
+      left = pad,
+      right = 72 + pad;
+    const b = Geo.bbox(pts),
+      W = Math.max(60, this.W - left - right),
+      H = Math.max(60, this.H - top - bottom);
+    let z = 17;
+    while (z > 3 && (lon2x(b.e, z) - lon2x(b.w, z) > W || lat2y(b.s, z) - lat2y(b.n, z) > H)) z -= 0.25;
+    // o centro dos pontos fica no centro da parte livre
+    const cx = (lon2x(b.w, z) + lon2x(b.e, z)) / 2 - (left + W / 2 - this.W / 2),
+      cy = (lat2y(b.n, z) + lat2y(b.s, z)) / 2 - (top + H / 2 - this.H / 2);
+    this.rot = 0;
+    this.headingUp = false;
+    this.follow = false;
+    this.setView(y2lat(cy, z), x2lon(cx, z), z);
+  },
   mPerPx() {
     return (156543.03392 * Math.cos(this.lat * D2R)) / 2 ** this.z;
   },
@@ -2780,6 +2805,10 @@ const Map2 = {
     if (Nav.active && Nav.mode === 'target') {
       this.marker(Nav.target.lat, Nav.target.lon, MAP_COLORS.blue, Nav.name, 'flag');
       if (ST.fix) this.line([ST.fix, Nav.target], MAP_COLORS.blue, 3, [8, 8]);
+    }
+    if (Dest.pv) {
+      this.marker(Dest.pv.lat, Dest.pv.lon, MAP_COLORS.blue, Dest.pv.name, 'flag');
+      if (ST.fix) this.line([ST.fix, Dest.pv], MAP_COLORS.blue, 3, [8, 8]);
     }
     if (Map2.backLine && sp && ST.fix) this.line([ST.fix, sp], MAP_COLORS.green, 3, [8, 8]);
     if (this.pick) this.marker(this.pick.lat, this.pick.lon, MAP_COLORS.pick, '', 'pin');
@@ -5178,7 +5207,8 @@ ACT.refZoom = async el => {
 /* ===== EXPLORAR ===== */
 // antes de o telemóvel perguntar pela localização, explica para que é que esta tarefa precisa dela
 async function askLocFirst(task, next) {
-  if (ST.gps !== 'off' || (await GPS.permission()) !== 'prompt') return false;
+  // já houve posição neste telemóvel (alguns iPhones não dizem o estado da autorização): não volta a explicar
+  if (ST.gps !== 'off' || ST.lastFix || (await GPS.permission()) !== 'prompt') return false;
   welcome(task, next);
   return true;
 }
@@ -5225,7 +5255,7 @@ ROUTES.explorar = async () => {
     Nav.active && ['data-act="go" data-to="mapa"', 'compass', 'Voltar à navegação'],
     !Nav.active && ['data-act="taskDest"', 'compass', 'Ir para um destino'],
     !Rec.active && ['data-act="startHike"', 'play', 'Gravar caminhada'],
-    ['data-act="go" data-to="conteudos"', 'download', 'Descarregar mapa']
+    ['data-act="go" data-to="mapa/regiao"', 'download', 'Descarregar mapa']
   ]
     .filter(Boolean)
     .map((t, i) => task(...t, i))
@@ -5307,8 +5337,7 @@ Object.assign(ACT, {
   },
   taskDest: async () => {
     if (await askLocFirst('seguir até ao destino', 'taskDest')) return;
-    go('mapa');
-    toast('Toque sem largar no mapa para escolher o destino', 4000);
+    go('mapa/destino');
   },
   startHike: async () => {
     if (ST.gps === 'denied') return toast('Sem permissão de localização');
@@ -5355,18 +5384,28 @@ const Mapui = {
       Map2.plan = Map2.plan || [];
     } else if (mode === 'regiao') {
       setTimeout(() => this.regionSheet(), 200);
+    } else if (mode === 'destino') {
+      setTimeout(() => Dest.open(), 200);
     } else if (!Map2._entered && (ST.fix || ST.lastFix)) {
       const p = ST.fix || ST.lastFix;
       Map2.follow = !!ST.fix;
       Map2.setView(p.lat, p.lon, Math.max(Map2.z, 14));
     }
     Map2._entered = true;
-    GPS.start();
+    // sem autorização dada, o telemóvel perguntaria sem explicação: espera pelo botão de localização
+    if (ST.gps !== 'off') GPS.start();
+    else GPS.permission().then(p => (p === 'granted' || (p === 'prompt' && ST.lastFix)) && GPS.start());
     this.ctl();
     this._info = this._bot = '';
     this.status();
     Map2.dirty();
+    this.attr();
+  },
+  // a barra de baixo fica sempre por cima da atribuição do mapa, que pode ocupar duas linhas
+  attr() {
     $('#mapAttr').innerHTML = SOURCES[Map2.src()].attr;
+    $('#mapBottom').style.bottom =
+      `calc(var(--nav) + env(safe-area-inset-bottom) + ${$('#mapAttr').offsetHeight + 10}px)`;
   },
   ctl() {
     const followIc = Map2.headingUp ? 'compass' : 'locate';
@@ -5374,28 +5413,28 @@ const Mapui = {
       <button class="mbtn" data-act="mz" data-d="1" aria-label="Aproximar">${ic('plus')}</button>
       <button class="mbtn" data-act="mz" data-d="-1" aria-label="Afastar">${ic('minus')}</button>
       <button class="mbtn ${Map2.follow ? 'on' : ''}" data-act="mfollow" aria-label="Seguir posição">${ic(followIc)}</button>
-      <button class="mbtn" data-act="mnorth" aria-label="Norte para cima"><svg viewBox="0 0 24 24" style="transform:rotate(${-Map2.rot}deg)"><path d="M12 2 16 12H8z" fill="#e0483d"/><path d="M12 22 16 12H8z" fill="#fff"/></svg></button>
-      <button class="mbtn" data-act="mlayers" aria-label="Camadas e mapas offline">${ic('layers')}</button>
-      <button class="mbtn" data-act="mwpt" aria-label="Marcar ponto">${ic('pin')}</button>
-      <button class="mbtn ${Rec.active ? 'rec' : ''}" data-act="mrec" aria-label="Gravar">${ic(Rec.active ? (Rec.paused ? 'pause' : 'rec') : 'rec')}</button>`;
+      ${Map2.rot || Map2.headingUp ? `<button class="mbtn" data-act="mnorth" aria-label="Norte para cima"><svg viewBox="0 0 24 24" style="transform:rotate(${-Map2.rot}deg)"><path d="M12 2 16 12H8z" fill="#e0483d"/><path d="M12 22 16 12H8z" fill="#fff"/></svg></button>` : ''}
+      <button class="mbtn" data-act="mlayers" aria-label="Mais opções do mapa: pontos, descarregar e camadas">${ic('layers')}</button>
+      <button class="mbtn ${Rec.active ? 'rec' : ''}" data-act="mrec" aria-label="${Rec.active ? 'Gravação em curso' : 'Gravar caminhada'}">${ic(Rec.active ? (Rec.paused ? 'pause' : 'rec') : 'rec')}</button>`;
   },
   status() {
     let info = '';
     if (Map2.plan) {
       const d = Geo.length(Map2.plan);
-      info = `<div class="mpanel"><div class="row"><b style="flex:1">Planear percurso</b><span class="mono">${Map2.plan.length} pts · ${fmtDist(d)}</span></div><div class="mt0 tiny" style="opacity:.8">Toque no mapa para adicionar pontos (linhas retas entre pontos).</div></div>`;
+      info = `<div class="mpanel"><div class="row"><b style="flex:1">Desenhar percurso</b><span class="mono">${Map2.plan.length} pts · ${fmtDist(d)}</span></div><div class="mt0 tiny" style="opacity:.8">Toque no mapa para adicionar pontos (linhas retas entre pontos).</div></div>`;
     }
     if (Nav.active) {
       const st = Nav.state;
-      info += `<div class="mpanel" style="${st && st.off ? 'border-color:var(--danger);background:rgba(90,20,16,.95)' : ''}"><div class="mb2 row"><svg viewBox="0 0 24 24" style="width:34px;height:34px;flex:0 0 auto" data-rot="nav"><path d="M12 2 19 20 12 16 5 20z" fill="#56a6d8" stroke="#fff"/></svg><div style="flex:1;min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(Nav.name)}</b><span class="tiny">${st && st.off ? '<b>FORA DO PERCURSO</b>' : st ? 'Rumo ' + Math.round(st.bearing) + '° ' + cardinal(st.bearing) : 'À espera de GPS'}</span></div><button class="btn sm" data-act="navStop">Parar</button></div>
-        <div class="grid4">${kv('Falta', 'navremain')}${kv('Chegada', 'naveta')}${Nav.mode === 'line' ? kv('Feito', 'navdone') + kv('Desvio', 'navxtd') : kv('Subida', 'navgain') + kv('Rumo', 'hdg')}</div></div>`;
+      info += `<div class="mpanel" style="${st && st.off ? 'border-color:var(--danger);background:rgba(90,20,16,.95)' : ''}"><div class="mb2 row"><svg viewBox="0 0 24 24" style="width:34px;height:34px;flex:0 0 auto" data-rot="nav"><path d="M12 2 19 20 12 16 5 20z" fill="#56a6d8" stroke="#fff"/></svg><div style="flex:1;min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(Nav.name)}</b><span class="tiny">${st && st.off ? '<b>FORA DO PERCURSO</b>' : st ? 'Rumo ' + Math.round(st.bearing) + '° ' + cardinal(st.bearing) + (Nav.mode === 'target' ? ' · em linha reta' : '') : 'À espera de GPS'}</span></div><button class="btn sm" data-act="navStop">Parar</button></div>
+        <div class="${Nav.mode === 'line' ? 'grid4' : Nav.target.alt != null ? 'grid3' : 'grid2'}">${kv('Falta', 'navremain')}${kv('Chegada', 'naveta')}${Nav.mode === 'line' ? kv('Feito', 'navdone') + kv('Desvio', 'navxtd') : Nav.target.alt != null ? kv('Subida', 'navgain') : ''}</div></div>`;
     }
     if (Rec.active)
       info += `<div class="mpanel"><div class="grid4">${kv('Tempo', 'rectime')}${kv('Dist.', 'recdist')}${kv('Subida', 'recgain')}${kv('Altit.', 'alt')}</div></div>`;
     if (Map2.missing > 0 && Map2.missing >= Map2.total * 0.5 && (!ST.online || !S.onlineTiles)) {
-      info += `<div class="mpanel" style="border-color:var(--warn)"><div class="row">${ic('alert', 'style="width:22px;color:var(--warn);flex:0 0 auto"')}<div class="small"><b>Sem mapa offline para esta zona e zoom.</b> ${ST.online ? 'O descarregamento online está desligado nas definições.' : 'Descarregue a região quando tiver Internet.'} A sua posição e percursos continuam visíveis.</div></div></div>`;
+      info += `<div class="mpanel" style="border-color:var(--warn)"><div class="row">${ic('alert', 'style="width:22px;color:var(--warn);flex:0 0 auto"')}<div class="small"><b>Sem mapa offline para esta zona e zoom.</b> ${ST.online ? 'O descarregamento online está desligado nas definições.' : 'Descarregue a zona quando tiver Internet.'} A sua posição e percursos continuam visíveis.${ST.online ? ` <button class="btn sm" data-act="regOpen">${ic('download')}Descarregar esta zona</button>` : ''}</div></div></div>`;
     }
-    if (ST.gps === 'denied')
+    // a pré-visualização do destino já explica a falta de localização: o mapa fica livre
+    if (ST.gps === 'denied' && !Dest.pv && !Dest.picking && !this.zonePick)
       info += `<div class="mpanel"><span class="small">${GPS.insecure ? 'GPS bloqueado: a aplicação foi aberta como ficheiro e o telemóvel só dá a localização a links https.' : 'Localização sem permissão: o mapa funciona, mas sem posição.'} <button class="btn sm" data-act="gpsHelp">Como resolver</button></span></div>`;
     else if (ST.gps === 'lost' && (Rec.active || Nav.active))
       info += `<div class="mpanel" style="border-color:var(--danger)"><span class="small"><b>Sinal GPS perdido.</b> Última posição ${ST.fix ? fmtAgo(ST.fix.t) : ''}. A gravação retoma quando o sinal voltar.</span></div>`;
@@ -5404,12 +5443,20 @@ const Mapui = {
       $('#mapInfo').innerHTML = info;
       updateLive($('#mapInfo'));
     }
-    let bot = '';
-    if (Map2.plan)
+    let bot = this.zonePick
+      ? `<div class="mpanel"><div class="small"><b>Zona a descarregar.</b> Aproxime e mova o mapa até a zona ficar no centro.</div><div class="mt3 btns"><button class="btn sm" data-act="regZoneCancel">Cancelar</button><button class="btn sm pri" data-act="regZoneHere">${ic('download')}Descarregar esta zona</button></div></div>`
+      : Dest.panel();
+    if (bot) {
+      /* escolha ou pré-visualização do destino */
+    } else if (Map2.plan)
       bot = `<div class="btns"><button class="btn sm" data-act="planUndo">${ic('undo')}Desfazer</button><button class="btn sm" data-act="planCancel">Cancelar</button><button class="btn sm pri" data-act="planSave" ${Map2.plan.length < 2 ? 'disabled' : ''}>${ic('check')}Guardar</button></div>`;
-    else if (!Map2.follow) {
-      const c = Map2.fromScr(Map2.W / 2, Map2.H / 2);
-      bot = `<div class="mpanel" style="align-self:center;padding:var(--s1) var(--s4)"><span class="mono small">${Coord.fmt(c.lat, c.lon)}</span></div>`;
+    else {
+      if (!Map2.follow) {
+        const c = Map2.fromScr(Map2.W / 2, Map2.H / 2);
+        bot = `<div class="mpanel" style="align-self:center;padding:var(--s1) var(--s4)"><span class="mono small">${Coord.fmt(c.lat, c.lon)}</span></div>`;
+      }
+      if (!Nav.active)
+        bot += `<button class="btn pri mdest" data-act="destOpen">${ic('compass')}Ir para um destino</button>`;
     }
     $('#crossC').style.display = Map2.follow || Map2.plan ? 'none' : 'block';
     if (bot !== this._bot) {
@@ -5458,6 +5505,7 @@ const Mapui = {
     this.pointSheet(m.o, m.kind);
   },
   longPress(ll) {
+    if (Dest.picking) return Dest.preview({ name: 'Ponto no mapa', lat: ll.lat, lon: ll.lon });
     Map2.pick = ll;
     Map2.dirty();
     this.pointSheet({ lat: ll.lat, lon: ll.lon }, 'pick');
@@ -5484,41 +5532,82 @@ const Mapui = {
         <button class="btn" data-act="sheetCopy">${ic('copy')}Copiar</button>
       </div>`);
   },
-  async regionSheet() {
+  // zona a descarregar: à volta da posição, à volta do centro do mapa ou a área visível
+  regBox(area, rKm) {
+    if (area === 'ecra') {
+      const cs = [Map2.fromScr(0, 0), Map2.fromScr(Map2.W, Map2.H), Map2.fromScr(0, Map2.H), Map2.fromScr(Map2.W, 0)];
+      const lats = cs.map(c => c.lat),
+        lons = cs.map(c => c.lon);
+      return {
+        bbox: { s: Math.min(...lats), n: Math.max(...lats), w: Math.min(...lons), e: Math.max(...lons) },
+        zmin: Math.max(6, Math.floor(Map2.z) - 4)
+      };
+    }
+    const c = area === 'pos' && ST.fix ? ST.fix : Map2.fromScr(Map2.W / 2, Map2.H / 2);
+    const dl = rKm / 111.32,
+      dw = rKm / (111.32 * Math.cos(c.lat * D2R));
+    return { bbox: { s: c.lat - dl, n: c.lat + dl, w: c.lon - dw, e: c.lon + dw }, zmin: 9 };
+  },
+  regCalc() {
+    const area = $('#regArea')?.value;
+    if (!area) return;
+    const r = +($('#regR')?.value || 5),
+      z = +$('#regZ').value;
+    const { bbox, zmin } = this.regBox(area, r);
+    const n = Regions.tileList(bbox, zmin, z).length;
+    ACT._regBox = bbox;
+    ACT._regZmin = zmin;
+    $('#regRrow').hidden = area === 'ecra';
+    const big = n > 6000;
+    $('#regSum').innerHTML =
+      `${big ? '<span class="bad">' : '<b>'}Cerca de ${n} mosaicos, ${fmtBytes(n * 22000)}${big ? '. Demasiado grande: reduza o tamanho ou o detalhe.</span>' : '</b>'} · área de ${fmtDist(Geo.dist({ lat: bbox.s, lon: bbox.w }, { lat: bbox.s, lon: bbox.e }))} × ${fmtDist(Geo.dist({ lat: bbox.s, lon: bbox.w }, { lat: bbox.n, lon: bbox.w }))}`;
+    const btn = $('#regGoBtn');
+    if (btn) btn.disabled = big || !SOURCES[Map2.src()].bulk || !ST.online;
+  },
+  async regionSheet(area) {
     const src = Map2.src(),
       sinfo = SOURCES[src];
-    const c1 = Map2.fromScr(0, 0),
-      c2 = Map2.fromScr(Map2.W, Map2.H),
-      c3 = Map2.fromScr(0, Map2.H),
-      c4 = Map2.fromScr(Map2.W, 0);
-    const lats = [c1, c2, c3, c4].map(c => c.lat),
-      lons = [c1, c2, c3, c4].map(c => c.lon);
-    const bbox = { s: Math.min(...lats), n: Math.max(...lats), w: Math.min(...lons), e: Math.max(...lons) };
-    ACT._regBox = bbox;
+    const view = this.regBox('ecra'),
+      viewOk = Map2.z >= 11 && Regions.tileList(view.bbox, view.zmin, 15).length <= 6000;
+    area = area || (ST.fix ? 'pos' : viewOk ? 'ecra' : Map2.z >= 11 ? 'centro' : null);
+    const nreg = await DB.count('regions');
+    const more = `<p class="m0 mb4"><button class="btn sm ghost" data-act="go" data-to="conteudos">${ic('db')}Mapas descarregados${nreg ? ' (' + nreg + ')' : ''}</button></p>`;
+    // sem posição e com o mapa muito afastado, não há zona razoável para propor
+    if (!area)
+      return modal(`<h2>Descarregar mapa</h2>
+      <p class="small">Primeiro, indique a zona onde vai caminhar.</p>
+      <div class="btns">${ST.gps === 'denied' ? '' : `<button class="btn pri" data-act="regUseLoc">${ic('locate')}Usar a minha localização</button>`}<button class="btn" data-act="regPickZone">${ic('map')}Escolher a zona no mapa</button></div>
+      ${ST.gps === 'denied' ? '<p class="mt3 small warn">Sem acesso à localização: escolha a zona no mapa.</p>' : ''}<div class="mt4">${more}</div>`);
     const est = await navigator.storage?.estimate?.().catch(() => null);
-    const zmin = Math.max(6, Math.floor(Map2.z) - 4);
-    const opts = [15, 16, 17]
-      .filter(z => z <= sinfo.max)
-      .map(z => {
-        const n = Regions.tileList(bbox, zmin, z).length;
-        return `<option value="${z}" ${z === 15 ? 'selected' : ''}>Até zoom ${z}: ${n} mosaicos, cerca de ${fmtBytes(n * 22000)}</option>`;
-      })
-      .join('');
-    modal(`<h2>Descarregar região visível</h2>
-      ${!sinfo.bulk ? `<div class="banner warn">${ic('alert')}<div>A política de utilização dos servidores do OpenStreetMap não permite descarregamento em massa. Mude para o mapa Topográfico (OpenTopoMap) nas camadas.</div></div>` : ''}
-      <p class="small mut">Área: ${fmtDist(Geo.dist({ lat: bbox.s, lon: bbox.w }, { lat: bbox.s, lon: bbox.e }))} × ${fmtDist(Geo.dist({ lat: bbox.s, lon: bbox.w }, { lat: bbox.n, lon: bbox.w }))}. Para uma região maior, afaste o mapa antes de abrir este painel.</p>
+    const opt = (v, l, on) => `<option value="${v}" ${on ? 'selected' : ''}>${l}</option>`;
+    modal(`<h2>Descarregar mapa</h2>
+      ${!sinfo.bulk ? `<div class="banner warn">${ic('alert')}<div>A política de utilização dos servidores do OpenStreetMap não permite descarregamento em massa. Mude para o mapa Topográfico (OpenTopoMap) em Mais &gt; Camadas.</div></div>` : ''}
+      ${!ST.online ? `<div class="banner warn">${ic('alert')}<div>Sem Internet. Escolha a zona agora e descarregue quando tiver ligação.</div></div>` : ''}
+      <label class="f"><span>Zona</span><select id="regArea" data-chg="regCalc">${ST.fix ? opt('pos', 'À volta da minha posição', area === 'pos') : ''}${opt('centro', 'À volta do centro do mapa', area === 'centro')}${viewOk ? opt('ecra', 'A área visível no ecrã', area === 'ecra') : ''}</select></label>
+      <label class="f" id="regRrow"><span>Tamanho</span><select id="regR" data-chg="regCalc">${opt(2, '4 × 4 km', 0)}${opt(5, '10 × 10 km', 1)}${opt(10, '20 × 20 km', 0)}</select></label>
+      <label class="f"><span>Detalhe máximo</span><select id="regZ" data-chg="regCalc">${[15, 16, 17]
+        .filter(z => z <= sinfo.max)
+        .map(z =>
+          opt(
+            z,
+            { 15: 'Normal (zoom 15)', 16: 'Mais detalhe (zoom 16)', 17: 'Máximo (zoom 17), muito maior' }[z],
+            z === 15
+          )
+        )
+        .join('')}</select></label>
+      <p class="small" id="regSum"></p>
       <label class="f"><span>Nome</span><input type="text" id="regName" value="Região ${fmtDate(Date.now())}"></label>
-      <label class="f"><span>Detalhe máximo</span><select id="regZ">${opts}</select></label>
-      <input type="hidden" id="regZmin" value="${zmin}">
       ${est ? `<p class="small">Espaço usado pela aplicação: <b>${fmtBytes(est.usage)}</b> de ${fmtBytes(est.quota)} disponíveis para o navegador.</p>` : ''}
-      <p class="small">Inclui também, do OpenStreetMap, os locais úteis numa emergência: água, abrigos, povoações, estradas, antenas, bombeiros, saúde, GNR e telefones SOS${Essentials.areaKm2(bbox) > Essentials.maxKm2 ? `. <span class="warn">A área é grande: estes locais só são descarregados nos ${Essentials.maxKm2} km² centrais.</span>` : '.'}</p>
-      <p class="tiny dim">Fonte: ${sinfo.name}. Use com moderação e apenas para uso pessoal. Limite de 6000 mosaicos por região.</p>
-      <div class="btns"><button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="regGo" ${!sinfo.bulk || !ST.online ? 'disabled' : ''}>${ic('download')}${ST.online ? 'Descarregar' : 'Sem Internet'}</button></div>`);
+      <p class="small">Inclui também, do OpenStreetMap, os locais úteis numa emergência: água, abrigos, povoações, estradas, antenas, bombeiros, saúde, GNR e telefones SOS (até ${Essentials.maxKm2} km² centrais).</p>
+      <p class="tiny dim">Fonte: ${sinfo.name}. Use com moderação e apenas para uso pessoal. Limite de 6000 mosaicos por região.</p>${more}
+      <div class="btns"><button class="btn" data-act="close">Cancelar</button><button class="btn pri" id="regGoBtn" data-act="regGo">${ic('download')}${ST.online ? 'Descarregar' : 'Sem Internet'}</button></div>`);
+    this.regCalc();
   }
 };
 Object.assign(ACT, {
   mz: el => Map2.zoomAt(Math.round(Map2.z) + +el.dataset.d, Map2.W / 2, Map2.H / 2),
-  mfollow: () => {
+  mfollow: async () => {
+    if (await askLocFirst('mostrar a sua posição no mapa', 'mfollow')) return;
     const p = ST.fix || ST.lastFix;
     if (!Map2.follow) {
       if (!p) {
@@ -5555,14 +5644,19 @@ Object.assign(ACT, {
     const L = Map2.layers,
       chk = (k, l) =>
         `<label class="switch"><span>${l}</span><input type="checkbox" data-chg="layer" data-k="${k}" ${L[k] ? 'checked' : ''}></label>`;
-    modal(`<h2>Camadas</h2>
-      <label class="mt4 f"><span>Mapa base</span><select data-chg="tileSrc">${Object.entries(SOURCES)
+    modal(`<h2>Mapa</h2>
+      <div class="list"><button class="item" data-act="mwpt"><div class="ic">${ic('pin')}</div><div class="tx"><b>Marcar ponto aqui</b><span>${Map2.follow && ST.fix ? 'Na sua posição' : 'No centro do mapa'}</span></div></button>
+      <button class="item" data-act="regOpen"><div class="ic">${ic('download')}</div><div class="tx"><b>Descarregar esta zona</b><span>Para usar o mapa sem Internet</span></div></button>
+      <button class="item" data-act="planStart"><div class="ic">${ic('route')}</div><div class="tx"><b>Desenhar percurso</b><span>Linhas retas entre pontos que escolher</span></div></button>
+      <button class="item" data-act="go" data-to="conteudos"><div class="ic">${ic('db')}</div><div class="tx"><b>Mapas descarregados</b><span>Ver, retomar e apagar</span></div></button></div>
+      <div class="sec"><h3>Camadas</h3></div>
+      <label class="f"><span>Mapa base</span><select data-chg="tileSrc">${Object.entries(SOURCES)
         .map(([k, s]) => `<option value="${k}" ${Map2.src() === k ? 'selected' : ''}>${s.name}</option>`)
         .join('')}</select></label>
       ${chk('trails', 'Trilhos guardados visíveis')}${chk('track', 'Percurso em gravação')}${chk('wpts', 'Pontos marcados')}${chk('peaks', 'Cumes (OpenStreetMap)')}${chk('ess', 'Locais de sobrevivência (água, abrigos, aldeias, bombeiros)')}${chk('cam', 'Caminhos de Santiago (traçado e alojamentos)')}${chk('start', 'Ponto de partida')}
       <label class="switch"><span>Linha de regresso à partida</span><input type="checkbox" data-chg="backLine" ${Map2.backLine ? 'checked' : ''}></label>
       ${trails.length ? `<div class="sec"><h3>Trilhos no mapa</h3></div>${trails.map(t => `<label class="switch"><span>${esc(t.name)}</span><input type="checkbox" data-chg="showTrail" data-id="${t.id}" ${shown.includes(t.id) ? 'checked' : ''}></label>`).join('')}` : ''}
-      <div class="mt6 btns"><button class="btn pri" data-act="regOpen">${ic('download')}Descarregar esta região</button><button class="btn" data-act="planStart">${ic('route')}Planear percurso</button><button class="btn" data-act="go" data-to="conteudos">${ic('db')}Gerir mapas</button></div>`);
+      <div class="mt6 btns"><button class="btn" data-act="close">Fechar</button></div>`);
   },
   layer: el => {
     Map2.layers[el.dataset.k] = el.checked;
@@ -5576,16 +5670,48 @@ Object.assign(ACT, {
   tileSrc: el => {
     S.tileSrc = el.value;
     saveSettings();
-    $('#mapAttr').innerHTML = SOURCES[Map2.src()].attr;
+    Mapui.attr();
     Map2.dirty();
   },
   regOpen: () => {
     closeModal();
     Mapui.regionSheet();
   },
+  regCalc: () => Mapui.regCalc(),
+  regUseLoc: async () => {
+    if (await askLocFirst('descarregar o mapa à volta da sua posição', 'regUseLoc')) return;
+    closeModal();
+    toast('À espera da posição GPS...', 20000);
+    try {
+      const f = ST.fix || (await GPS.once(20000));
+      GPS.start();
+      Map2.follow = true;
+      Map2.setView(f.lat, f.lon, Math.max(Map2.z, 13));
+      toast('Posição encontrada', 1500);
+      Mapui.regionSheet('pos');
+    } catch {
+      toast('Sem posição GPS. Escolha a zona no mapa.', 4000);
+      ACT.regPickZone();
+    }
+  },
+  regPickZone: () => {
+    closeModal();
+    Map2.follow = false;
+    Mapui.zonePick = true;
+    Mapui.status();
+  },
+  regZoneHere: () => {
+    if (Map2.z < 11) return toast('Aproxime mais o mapa da zona onde vai caminhar', 3000);
+    Mapui.zonePick = false;
+    Mapui.regionSheet('centro');
+  },
+  regZoneCancel: () => {
+    Mapui.zonePick = false;
+    Mapui.status();
+  },
   regGo: async () => {
     const z = +$('#regZ').value,
-      zmin = +$('#regZmin').value,
+      zmin = ACT._regZmin,
       name = $('#regName').value.trim() || 'Região';
     const n = Regions.tileList(ACT._regBox, zmin, z).length;
     if (n > 6000)
@@ -5598,6 +5724,7 @@ Object.assign(ACT, {
     toast('Download iniciado. Acompanhe em Conteúdos.');
   },
   mwpt: async () => {
+    closeModal();
     const p = Map2.follow && ST.fix ? ST.fix : Map2.fromScr(Map2.W / 2, Map2.H / 2);
     if (!p) return;
     const name = await promptBox('Nome do ponto', 'Ponto ' + (Map2.wpts.length + 1));
@@ -5653,9 +5780,7 @@ Object.assign(ACT, {
   },
   sheetNav: () => {
     const o = ACT._sheetPt;
-    closeModal();
-    Nav.startTarget(o.name || 'Ponto', { lat: o.lat, lon: o.lon, alt: o.ele ?? o.alt ?? null });
-    Mapui.status();
+    Dest.preview({ name: o.name || o.sub || 'Ponto no mapa', lat: o.lat, lon: o.lon, alt: o.ele ?? o.alt ?? null });
   },
   sheetSave: async () => {
     const o = ACT._sheetPt;
@@ -5687,6 +5812,8 @@ Object.assign(ACT, {
   },
   planStart: () => {
     closeModal();
+    Dest.pv = null;
+    Dest.picking = false;
     Map2.plan = [];
     Map2.follow = false;
     Mapui.ctl();
@@ -6253,6 +6380,237 @@ ROUTES.importar = async () => {
     ${!done.length && !errs.length ? '<div class="empty">Nenhum ficheiro por importar.</div>' : ''}
     <button class="mt4 btn blk" data-act="go" data-to="trilhos">Ver trilhos</button>`;
 };
+
+/* ---- 50c-destino.js ---- */
+/* ===== DESTINO: escolher (pesquisa, pontos guardados ou mapa), pré-visualizar e iniciar ===== */
+const Dest = {
+  picking: false,
+  pv: null,
+  q: '',
+  cands: [],
+  status: '',
+  busy: false,
+  norm: s =>
+    String(s || '')
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .trim(),
+  ref() {
+    const p = ST.fix || ST.lastFix;
+    return p ? { lat: p.lat, lon: p.lon } : { lat: Map2.lat, lon: Map2.lon };
+  },
+  // tudo o que está guardado no telemóvel e tem nome: pontos, inícios de trilhos, cumes e locais das regiões
+  async localItems() {
+    const out = [];
+    for (const w of await DB.all('waypoints'))
+      out.push({ name: w.name, sub: 'Ponto guardado', lat: w.lat, lon: w.lon, alt: w.alt });
+    for (const t of await DB.all('trails'))
+      if (t.line && t.line.length)
+        out.push({ name: t.name, sub: 'Início do trilho', lat: t.line[0].lat, lon: t.line[0].lon });
+    const peaks = await KV.get('peaks');
+    for (const p of peaks?.items || [])
+      if (p.name)
+        out.push({
+          name: p.name,
+          sub: 'Cume' + (p.ele ? ' · ' + Math.round(p.ele) + ' m' : ''),
+          lat: p.lat,
+          lon: p.lon,
+          alt: p.ele
+        });
+    await Essentials.load();
+    for (const e of Essentials.items)
+      if (e.name) out.push({ name: e.name, sub: e.sub || Essentials.kinds[e.k]?.[0] || '', lat: e.lat, lon: e.lon });
+    return out;
+  },
+  async searchLocal(q) {
+    const nq = this.norm(q),
+      ref = this.ref(),
+      best = new Map();
+    if (!nq) return [];
+    for (const it of await this.localItems()) {
+      const n = this.norm(it.name);
+      const pos = n.indexOf(nq);
+      if (pos < 0) continue;
+      const score = n === nq ? 0 : pos === 0 ? 1 : 2,
+        d = Geo.dist(ref, it);
+      // uma estrada aparece em vários pontos: fica o mais próximo
+      const key = n + '|' + it.sub;
+      const o = best.get(key);
+      if (!o || d < o.d) best.set(key, Object.assign({}, it, { score, d }));
+    }
+    return [...best.values()].sort((a, b) => a.score - b.score || a.d - b.d).slice(0, 15);
+  },
+  async searchOnline(q) {
+    const ref = this.ref();
+    const u =
+      'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=pt&countrycodes=pt,es&q=' +
+      encodeURIComponent(q) +
+      `&viewbox=${ref.lon - 0.6},${ref.lat + 0.6},${ref.lon + 0.6},${ref.lat - 0.6}`;
+    const j = await Net.json(u, {}, 15000);
+    return j.map(r => ({
+      name: r.name || String(r.display_name || '').split(',')[0],
+      sub: String(r.display_name || '')
+        .split(',')
+        .slice(1, 3)
+        .join(',')
+        .trim(),
+      lat: +r.lat,
+      lon: +r.lon,
+      online: true,
+      d: Geo.dist(ref, { lat: +r.lat, lon: +r.lon })
+    }));
+  },
+  item(o, i) {
+    return `<button class="item" data-act="destPick" data-i="${i}"><div class="ic">${ic(o.sub === 'Ponto guardado' ? 'pin' : o.sub === 'Início do trilho' ? 'trail' : 'flag')}</div><div class="tx"><b>${esc(o.name)}</b><span>${esc(o.sub)}${o.d != null ? ' · a ' + fmtDist(o.d) : ''}</span></div></button>`;
+  },
+  async open() {
+    const ref = this.ref();
+    const pts = (await DB.all('waypoints'))
+      .map(w => ({ name: w.name, sub: 'Ponto guardado', lat: w.lat, lon: w.lon, alt: w.alt, d: Geo.dist(ref, w) }))
+      .sort((a, b) => a.d - b.d);
+    const sp = Rec.startPoint() || JSON.parse(localStorage.getItem('wt.lastStart') || 'null');
+    if (sp && sp.lat != null)
+      pts.unshift({
+        name: 'Ponto de partida',
+        sub: 'Onde começou a gravar',
+        lat: sp.lat,
+        lon: sp.lon,
+        alt: sp.alt,
+        d: Geo.dist(ref, sp)
+      });
+    this.saved = pts;
+    modal(
+      `<h2>Para onde?</h2>
+      <label class="f"><span>Procurar nome ou morada</span><input type="search" id="destQ" enterkeyhint="search" autocomplete="off" value="${esc(this.q)}"></label>
+      <div class="btns"><button class="btn pri" data-act="destSearch">${ic('search')}Procurar</button><button class="btn" data-act="destMap">${ic('map')}Escolher no mapa</button></div>
+      <p class="mt2 tiny mut">${ST.online ? 'Procura no que está guardado no telemóvel e no OpenStreetMap (o texto é enviado ao serviço Nominatim).' : 'Sem Internet: procura só nos pontos, trilhos e cumes guardados e nos locais das regiões descarregadas.'}</p>
+      <div id="destRes" aria-live="polite"></div>
+      <div class="sec"><h3>Pontos guardados</h3></div>
+      ${pts.length ? `<div class="list">${pts.map((o, i) => this.item(o, 's' + i)).join('')}</div>` : '<div class="empty">Ainda não guardou pontos. No mapa, toque em Mais &gt; Marcar ponto aqui.</div>'}`
+    );
+    const i = $('#destQ');
+    i.onkeydown = e => {
+      if (e.key === 'Enter') ACT.destSearch();
+    };
+    if (this.cands.length) this.showResults();
+  },
+  showResults() {
+    const r = $('#destRes');
+    if (!r) return;
+    r.innerHTML =
+      (this.status ? `<p class="mt3 small ${this.statusCls || 'mut'}">${esc(this.status)}</p>` : '') +
+      (this.cands.length
+        ? `<div class="mt3 list">${this.cands.map((o, i) => this.item(o, 'r' + i)).join('')}</div>`
+        : '') +
+      (this.cands.some(o => o.online)
+        ? '<p class="mt2 tiny dim">Pesquisa online: Nominatim, dados © contribuidores do OpenStreetMap (ODbL).</p>'
+        : '');
+  },
+  preview(o) {
+    closeModal();
+    this.picking = false;
+    this.pv = { name: o.name || 'Destino', lat: o.lat, lon: o.lon, alt: o.alt ?? null };
+    Map2.pick = null;
+    if (CUR.name !== 'mapa') go('mapa');
+    Map2.follow = false;
+    Mapui.ctl();
+    Mapui.status();
+    const f = ST.fix;
+    Map2.fitClear(f && Geo.dist(f, o) < 200000 ? [f, o] : [o, { lat: o.lat + 0.004, lon: o.lon + 0.004 }]);
+    Map2.dirty();
+  },
+  panel() {
+    if (this.picking)
+      return `<div class="mpanel"><div class="small"><b>Escolher no mapa.</b> Mova o mapa até o destino ficar na mira, ou toque sem largar no ponto.</div><div class="mt3 btns"><button class="btn sm" data-act="destPickCancel">Cancelar</button><button class="btn sm pri" data-act="destPickHere">${ic('check')}Usar este ponto</button></div></div>`;
+    if (!this.pv) return '';
+    const f = ST.fix,
+      o = this.pv;
+    const where = f
+      ? `A <b>${fmtDist(Geo.dist(f, o))}</b> em linha reta · rumo ${Math.round(Geo.bearing(f, o))}° ${cardinal(Geo.bearing(f, o))}`
+      : ST.gps === 'denied'
+        ? 'Sem acesso à localização: a distância e o rumo aparecem quando o telemóvel der a posição.'
+        : 'Sem posição GPS: a distância e o rumo aparecem quando houver sinal.';
+    return `<div class="mpanel" role="region" aria-label="Destino escolhido"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(o.name)}</b><div class="small">${where}</div><div class="mt1 tiny" style="opacity:.85">Sem cálculo de caminho: siga caminhos seguros no terreno.</div><div class="mt3 btns"><button class="btn sm" data-act="destCancel">Cancelar</button>${ST.gps === 'denied' ? `<button class="btn sm" data-act="gpsHelp">Como resolver</button>` : ''}<button class="btn sm pri" data-act="destStart">${ic('compass')}Iniciar</button></div></div>`;
+  }
+};
+Object.assign(ACT, {
+  destOpen: () => Dest.open(),
+  destSearch: async () => {
+    const q = ($('#destQ')?.value || '').trim();
+    Dest.q = q;
+    if (!q) return $('#destQ')?.focus();
+    if (Dest.busy) return;
+    Dest.busy = true;
+    Dest.status = 'A procurar...';
+    Dest.statusCls = 'mut';
+    Dest.cands = [];
+    Dest.showResults();
+    try {
+      const local = await Dest.searchLocal(q);
+      let online = [],
+        err = '';
+      if (ST.online)
+        online = await Dest.searchOnline(q).catch(e => {
+          err = e.message;
+          return [];
+        });
+      Dest.cands = [...local, ...online];
+      Dest.status = Dest.cands.length
+        ? ''
+        : ST.online
+          ? err
+            ? 'A pesquisa online falhou (' + err + ') e não há nada com este nome guardado no telemóvel.'
+            : 'Sem resultados. Experimente outro nome ou escolha no mapa.'
+          : 'Sem resultados guardados no telemóvel. Sem Internet, escolha o destino no mapa ou nos pontos guardados.';
+      if (err && Dest.cands.length) Dest.status = 'Pesquisa online indisponível: só resultados guardados no telemóvel.';
+      Dest.statusCls = Dest.cands.length && !err ? 'mut' : 'warn';
+    } finally {
+      Dest.busy = false;
+    }
+    Dest.showResults();
+  },
+  destPick: el => {
+    const id = el.dataset.i,
+      o = id[0] === 's' ? Dest.saved[+id.slice(1)] : Dest.cands[+id.slice(1)];
+    if (o) Dest.preview(o);
+  },
+  destMap: () => {
+    closeModal();
+    Dest.pv = null;
+    Dest.picking = true;
+    Map2.follow = false;
+    if (CUR.name !== 'mapa') go('mapa');
+    Mapui.ctl();
+    Mapui.status();
+  },
+  destPickHere: () => {
+    const c = Map2.fromScr(Map2.W / 2, Map2.H / 2);
+    Dest.preview({ name: 'Ponto no mapa', lat: c.lat, lon: c.lon });
+  },
+  destPickCancel: () => {
+    Dest.picking = false;
+    Mapui.status();
+  },
+  destCancel: () => {
+    Dest.pv = null;
+    Mapui.status();
+    Map2.dirty();
+  },
+  destStart: () => {
+    const o = Dest.pv;
+    if (!o) return;
+    Dest.pv = null;
+    Nav.startTarget(o.name, { lat: o.lat, lon: o.lon, alt: o.alt });
+    if (ST.fix) {
+      Map2.follow = true;
+      Map2.setView(ST.fix.lat, ST.fix.lon, Math.max(Map2.z, 15));
+    }
+    Mapui.ctl();
+    Mapui.status();
+    Map2.dirty();
+  }
+});
 
 /* ---- 51-refs-ui.js ---- */
 /* ===== auxiliares partilhados: meses, normalização e fotografias de referência ===== */
@@ -7596,18 +7954,36 @@ ROUTES.conteudos = async () => {
   const tracks = await DB.count('tracks'),
     blobs = await DB.count('blobs');
   const stale = r => r.updated && Date.now() - r.updated > 180 * 86400000;
+  // "mapa descarregado" só diz que os mosaicos estão guardados; "pronto sem Internet" também exige os locais essenciais
+  const ready = r =>
+    Regions.jobs.has(r.id)
+      ? ['A descarregar', 'd0', '']
+      : r.state === 'concluído' && essInfo[r.id]
+        ? ['Pronto sem Internet', 'd1', '']
+        : r.state === 'concluído'
+          ? ['Mapa descarregado', 'd0', 'Faltam os locais essenciais para estar pronto sem Internet.']
+          : /pausado/.test(r.state)
+            ? [
+                'Por terminar',
+                'd3',
+                ST.online
+                  ? 'Descarga interrompida: toque em Retomar. O que já descarregou fica guardado.'
+                  : 'Descarga interrompida sem Internet: retome quando tiver ligação. O que já descarregou fica guardado.'
+              ]
+            : [r.state, /falh|espaço/.test(r.state) ? 'd3' : 'd0', ''];
   return `${pageHead('Conteúdos offline', 'Tudo o que está guardado neste dispositivo')}
     <div class="card hero"><div class="up">Armazenamento</div>
       ${est ? `<div class="mt3 row">${ring(est.usage / est.quota, Math.round((est.usage / est.quota) * 100) + '%', 'usado')}<div style="flex:1"><div><b>${fmtBytes(est.usage)}</b> usados pela aplicação</div><div class="small mut">${fmtBytes(est.quota - est.usage)} disponíveis para o navegador</div><div class="mt1 small ${persisted ? 'ok' : 'warn'}">${persisted ? 'Armazenamento persistente ativo' : 'Armazenamento não persistente: o navegador pode apagar dados se faltar espaço'}</div></div></div>` : '<div class="small mut">O navegador não indica o espaço disponível.</div>'}
       ${!persisted ? '<button class="mt3 btn sm" data-act="persist">Pedir armazenamento persistente</button>' : ''}</div>
 
     <div class="sec"><h2>Mapas</h2><button class="btn sm pri" data-act="go" data-to="mapa/regiao">${ic('plus')}Nova região</button></div>
+    <p class="m0 mb4 small mut"><b>Pronto sem Internet</b>: mapa completo e locais essenciais guardados. Sem Internet, o WildTrack mostra a sua posição, a direção e a distância até um destino e segue trilhos guardados. Ainda não calcula caminhos por estradas ou trilhos.</p>
     ${
       regs.length
         ? `<div class="list">${regs
             .map(
-              r => `<div class="m0 card tight"><div class="row"><div style="flex:1;min-width:0"><b>${esc(r.name)}</b><div class="tiny mut">${esc(SOURCES[r.src]?.name || r.src)} · zoom ${r.zmin} a ${r.zmax} · ${fmtBytes(r.bytes)} · ${r.updated ? 'atualizado ' + fmtDate(r.updated) : 'criado ' + fmtDate(r.created)}</div></div><span class="tag ${r.state === 'concluído' ? 'd1' : /falh|espaço/.test(r.state) ? 'd3' : 'd0'}">${esc(r.state)}</span></div>
-      <div class="m0 mt3 mb3 progress"><i style="width:${Math.round((r.done / r.count) * 100)}%"></i></div><div class="tiny mut">${r.done} de ${r.count} mosaicos${r.fail ? ', ' + r.fail + ' falhas' : ''}${stale(r) ? ' · <span class="warn">atualização recomendada (mais de 6 meses)</span>' : ''}</div><div class="mt1 tiny mut">${essTxt(r)}</div>
+              r => `<div class="m0 card tight"><div class="row"><div style="flex:1;min-width:0"><b>${esc(r.name)}</b><div class="tiny mut">${esc(SOURCES[r.src]?.name || r.src)} · zoom ${r.zmin} a ${r.zmax} · ${fmtBytes(r.bytes)} · ${r.updated ? 'atualizado ' + fmtDate(r.updated) : 'criado ' + fmtDate(r.created)}</div></div><span class="tag ${ready(r)[1]}">${esc(ready(r)[0])}</span></div>
+      <div class="m0 mt3 mb3 progress"><i style="width:${Math.round((r.done / r.count) * 100)}%"></i></div><div class="tiny mut">${r.done} de ${r.count} mosaicos${r.fail ? ', ' + r.fail + ' falhas' : ''}${stale(r) ? ' · <span class="warn">atualização recomendada (mais de 6 meses)</span>' : ''}</div><div class="mt1 tiny mut">${essTxt(r)}</div>${ready(r)[2] ? `<div class="mt1 tiny warn">${ready(r)[2]}</div>` : ''}
       <div class="mt3 btns">${Regions.jobs.has(r.id) ? `<button class="btn sm" data-act="regPause" data-id="${r.id}">Pausar</button>` : r.state !== 'concluído' ? `<button class="btn sm pri" data-act="regRun" data-id="${r.id}" ${ST.online ? '' : 'disabled'}>Retomar</button>` : `<button class="btn sm" data-act="regRefresh" data-id="${r.id}" ${ST.online ? '' : 'disabled'}>Atualizar</button>`}<button class="btn sm" data-act="regView" data-id="${r.id}">Ver</button><button class="btn sm" data-act="essGet" data-id="${r.id}" ${ST.online && !EssJob.has(r.id) ? '' : 'disabled'}>${ic('drop')}${essInfo[r.id] ? 'Atualizar locais' : 'Locais essenciais'}</button><button class="btn sm dng" data-act="regDel" data-id="${r.id}">${ic('trash')}</button></div></div>`
             )
             .join('')}</div>`

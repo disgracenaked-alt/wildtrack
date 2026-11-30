@@ -1,6 +1,6 @@
 // Service worker do WildTrack: garante que a app reabre sem Internet.
 // Só trata ficheiros da própria app; mosaicos, meteorologia e Overpass seguem direto (a app guarda-os em IndexedDB).
-const VERSION = 'wt-e49ce09285';
+const VERSION = 'wt-3e53cb4589';
 const CORE = [
   './',
   './index.html',
